@@ -53,6 +53,7 @@ import com.udistrital.lumi.viewmodel.CheckInViewModel
 fun CheckInAnimoScreen(
     onCerrar: () -> Unit = {},
     onContinuar: () -> Unit = {},
+    diasRacha: Int = 0,
     viewModel: CheckInViewModel = viewModel()
 ) {
     val opciones = listOf(
@@ -69,7 +70,7 @@ fun CheckInAnimoScreen(
             .background(FondoSuave)
             .padding(20.dp)
     ) {
-        EncabezadoCheckIn(paso = 1, onCerrar = onCerrar)
+        EncabezadoCheckIn(paso = 1, diasRacha = diasRacha, onCerrar = onCerrar)
 
         Column(
             modifier = Modifier
@@ -140,15 +141,18 @@ fun OpcionLista(texto: String, icono: ImageVector, seleccionada: Boolean, onClic
 fun PausaActivaScreen(
     onCerrar: () -> Unit = {},
     onContinuar: () -> Unit = {},
+    diasRacha: Int = 0,
     viewModel: CheckInViewModel = viewModel()
 ) {
+    val baraja = viewModel.obtenerCartas()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(fondoCalido())
             .padding(20.dp)
     ) {
-        EncabezadoCheckIn(paso = 2, titulo = "Pausa Activa", onCerrar = onCerrar)
+        EncabezadoCheckIn(paso = 2, titulo = "Pausa Activa", diasRacha = diasRacha, onCerrar = onCerrar)
 
         Column(
             modifier = Modifier
@@ -166,11 +170,10 @@ fun PausaActivaScreen(
             )
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Tablero de 2 columnas x 3 filas
             for (fila in 0 until 3) {
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth()) {
                     for (col in 0 until 2) {
-                        val carta = viewModel.cartas[fila * 2 + col]
+                        val carta = baraja[fila * 2 + col]
                         val visible = carta.id in viewModel.encontradas || carta.id in viewModel.volteadas
                         CartaMemoria(
                             carta = carta,
@@ -239,6 +242,7 @@ fun CartaMemoria(
 fun VinculosScreen(
     onCerrar: () -> Unit = {},
     onFinalizar: () -> Unit = {},
+    diasRacha: Int = 0,
     viewModel: CheckInViewModel = viewModel()
 ) {
     Column(
@@ -247,7 +251,7 @@ fun VinculosScreen(
             .background(FondoSuave)
             .padding(20.dp)
     ) {
-        EncabezadoCheckIn(paso = 3, onCerrar = onCerrar)
+        EncabezadoCheckIn(paso = 3, diasRacha = diasRacha, onCerrar = onCerrar)
 
         Column(
             modifier = Modifier
@@ -314,8 +318,8 @@ fun FilasDeChips(opciones: List<String>, seleccionada: String?, onSeleccion: (St
 // Pantalla final: racha aumentada
 @Composable
 fun RachaScreen(
-    onVolver: () -> Unit = {},
-    viewModel: CheckInViewModel = viewModel()
+    diasRacha: Int,
+    onVolver: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier
@@ -339,9 +343,9 @@ fun RachaScreen(
             Row(modifier = Modifier.padding(horizontal = 24.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.LocalFireDepartment, contentDescription = null, tint = NaranjaRacha, modifier = Modifier.size(32.dp))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("${viewModel.nuevaRacha}", fontSize = 32.sp, fontWeight = FontWeight.Bold, color = TextoOscuro)
+                Text("\$diasRacha", fontSize = 32.sp, fontWeight = FontWeight.Bold, color = TextoOscuro)
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("días", fontSize = 14.sp, color = TextoGris)
+                Text(if (diasRacha == 1) "día" else "días", fontSize = 14.sp, color = TextoGris)
             }
         }
 

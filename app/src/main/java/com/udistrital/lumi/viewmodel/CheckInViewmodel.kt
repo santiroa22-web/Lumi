@@ -11,10 +11,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
-import com.udistrital.lumi.model.DatosDePrueba
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.lifecycle.viewModelScope
 
 data class Carta(val id: Int, val icono: ImageVector)
 
@@ -29,20 +28,38 @@ class CheckInViewModel : ViewModel() {
     }
 
     // --- PASO 2: PAUSA ACTIVA (JUEGO DE MEMORIA) ---
-    val cartas: List<Carta> by lazy {
+    private var semillaJuego by mutableStateOf(0)
+
+    val cartas: List<Carta>
+        get() {
+            // Se recalcula cada vez que se reinicia el check-in
+            val _trigger = semillaJuego
+            val iconos = listOf(
+                Icons.Default.FavoriteBorder,
+                Icons.Default.AutoAwesome,
+                Icons.Default.EmojiEvents
+            )
+            return (iconos + iconos).mapIndexed { i, icono -> Carta(i, icono) }.shuffled()
+        }
+
+    private var cartasActivas: List<Carta> = crearBaraja()
+
+    fun obtenerCartas(): List<Carta> = cartasActivas
+
+    private fun crearBaraja(): List<Carta> {
         val iconos = listOf(
             Icons.Default.FavoriteBorder,
             Icons.Default.AutoAwesome,
             Icons.Default.EmojiEvents
         )
-        (iconos + iconos).mapIndexed { i, icono -> Carta(i, icono) }.shuffled()
+        return (iconos + iconos).mapIndexed { i, icono -> Carta(i, icono) }.shuffled()
     }
 
     val encontradas = mutableStateListOf<Int>()
     val volteadas = mutableStateListOf<Int>()
 
     val juegoTerminado: Boolean
-        get() = encontradas.size == cartas.size
+        get() = encontradas.size == cartasActivas.size
 
     fun voltearCarta(cartaId: Int) {
         val visible = cartaId in encontradas || cartaId in volteadas
@@ -56,8 +73,8 @@ class CheckInViewModel : ViewModel() {
 
     private fun comprobarPareja() {
         viewModelScope.launch {
-            val c1 = cartas.first { it.id == volteadas[0] }
-            val c2 = cartas.first { it.id == volteadas[1] }
+            val c1 = cartasActivas.first { it.id == volteadas[0] }
+            val c2 = cartasActivas.first { it.id == volteadas[1] }
             if (c1.icono == c2.icono) {
                 encontradas.addAll(volteadas)
             } else {
@@ -80,7 +97,46 @@ class CheckInViewModel : ViewModel() {
         respuestas[pregunta] = respuesta
     }
 
-    // --- PANTALLA RACHA ---
-    val nuevaRacha: Int
-        get() = DatosDePrueba.DIAS_RACHA + 1
+    // --- REINICIO Y EMPAQUETADO DE RESPUESTAS ---
+    fun reiniciarCheckIn(animoInicialIndex: Int? = null) {
+        animoSeleccionado = animoInicialIndex?.let { index ->
+            when (index) {
+                4 -> "Excelente"
+                3 -> "Tranquilo"
+                2 -> "Neutral"
+                1 -> "Estresado"
+                0 -> "Triste"
+                else -> null
+            }
+        }
+        encontradas.clear()
+        volteadas.clear()
+        cartasActivas = crearBaraja()
+        semillaJuego += 1
+        respuestas.clear()
+    }
+
+    fun animoANumero(): Int = when (animoSeleccionado) {
+        "Excelente" -> 4
+        "Tranquilo" -> 3
+        "Neutral" -> 2
+        "Estresado" -> 1
+        "Triste" -> 0
+        else -> 2
+    }
+
+    fun construirRegistroDetallado(): RegistroCheckInDetallado {
+        val pFamilia = preguntas[0].first
+        val pCompania = preguntas[1].first
+        val pEstres = preguntas[2].first
+
+        return RegistroCheckInDetallado(
+            animo = animoANumero(),
+            etiquetaAnimo = animoSeleccionado ?: "Neutral",
+            pausaCompletada = juegoTerminado,
+            relacionFamilia = respuestas[pFamilia] ?: "No registrada",
+            compania = respuestas[pCompania] ?: "No registrada",
+            nivelEstres = respuestas[pEstres] ?: "No registrado"
+        )
+    }
 }

@@ -15,6 +15,15 @@ import java.util.Calendar
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
+data class RegistroCheckInDetallado(
+    val animo: Int,
+    val etiquetaAnimo: String,
+    val pausaCompletada: Boolean,
+    val relacionFamilia: String,
+    val compania: String,
+    val nivelEstres: String
+)
+
 class HomeViewModel : ViewModel() {
 
     private val auth = FirebaseAuth.getInstance()
@@ -35,14 +44,15 @@ class HomeViewModel : ViewModel() {
     var mostrarDetalleRacha by mutableStateOf(true)
         private set
 
-    // Fecha real del dispositivo en formato yyyy-MM-dd
     var fechaHoyIso by mutableStateOf(obtenerFechaIsoHoy())
         private set
 
-    // Historial real de estados de ánimo: "yyyy-MM-dd" -> 0..4
+    // Historial de estados de ánimo: "yyyy-MM-dd" -> 0..4
     val historialAnimos = mutableStateMapOf<String, Int>()
 
-    // Calendario de 2 semanas en el Home (14 días, índice 8 = Hoy)
+    // Historial completo con las preguntas del check-in: "yyyy-MM-dd" -> RegistroCheckInDetallado
+    val historialDetallado = mutableStateMapOf<String, RegistroCheckInDetallado>()
+
     val indiceHoy = 8
     val etiquetasDias = mutableStateListOf<String>().apply {
         addAll(generarEtiquetas14Dias(obtenerFechaIsoHoy()))
@@ -69,7 +79,6 @@ class HomeViewModel : ViewModel() {
         auth.removeAuthStateListener(authListener)
     }
 
-    // Se llama al abrir la app y cada vez que vuelve de segundo plano (ON_RESUME)
     fun sincronizarConRelojDispositivo(context: Context) {
         appContext = context.applicationContext
         val prefs = context.getSharedPreferences(nombrePrefsUsuario(), Context.MODE_PRIVATE)
@@ -77,7 +86,7 @@ class HomeViewModel : ViewModel() {
         val hoyIso = obtenerFechaIsoHoy()
         fechaHoyIso = hoyIso
 
-        // Cargar historial guardado de estados de ánimo
+        // Cargar historial básico
         historialAnimos.clear()
         val historialRaw = prefs.getString("historial_animos", "") ?: ""
         if (historialRaw.isNotBlank()) {
@@ -87,6 +96,31 @@ class HomeViewModel : ViewModel() {
                     val valor = partes[1].toIntOrNull()
                     if (valor != null) {
                         historialAnimos[partes[0]] = valor
+                    }
+                }
+            }
+        }
+
+        // Cargar historial detallado (preguntas de vínculos, estrés y pausa activa)
+        historialDetallado.clear()
+        val detalladoRaw = prefs.getString("historial_detallado", "") ?: ""
+        if (detalladoRaw.isNotBlank()) {
+            detalladoRaw.split(";;").forEach { registro ->
+                val kv = registro.split("=")
+                if (kv.size == 2) {
+                    val fecha = kv[0]
+                    val campos = kv[1].split("|")
+                    if (campos.size == 6) {
+                        val animoVal = campos[0].toIntOrNull() ?: 2
+                        historialDetallado[fecha] = RegistroCheckInDetallado(
+                            animo = animoVal,
+                            etiquetaAnimo = campos[1],
+                            pausaCompletada = campos[2].toBoolean(),
+                            relacionFamilia = campos[3],
+                            compania = campos[4],
+                            nivelEstres = campos[5]
+                        )
+                        historialAnimos[fecha] = animoVal
                     }
                 }
             }
@@ -104,21 +138,18 @@ class HomeViewModel : ViewModel() {
             val diasDiferencia = calcularDiasEntre(ultimaFechaIso, hoyIso)
             when {
                 diasDiferencia <= 0L -> {
-                    // Mismo día: racha de hoy ya completada
                     diasRacha = rachaGuardada
                     checkInCompletadoHoy = true
                     rachaPerdida = false
                     animoSeleccionado = historialAnimos[hoyIso] ?: animoSeleccionado
                 }
                 diasDiferencia == 1L -> {
-                    // Pasó 1 día (cambió la fecha del celular): habilita nuevo check-in y conserva racha
                     diasRacha = rachaGuardada
                     checkInCompletadoHoy = false
                     rachaPerdida = false
                     animoSeleccionado = null
                 }
                 else -> {
-                    // Pasaron 2 o más días sin registrar (>24h perdidas): racha vuelve a 0
                     diasRacha = 0
                     checkInCompletadoHoy = false
                     rachaPerdida = rachaGuardada > 0
@@ -140,11 +171,15 @@ class HomeViewModel : ViewModel() {
         val ctx = appContext ?: return
         val prefs = ctx.getSharedPreferences(nombrePrefsUsuario(), Context.MODE_PRIVATE)
         val historialSerializado = historialAnimos.entries.joinToString(";") { "${it.key}:${it.value}" }
+        val detalladoSerializado = historialDetallado.entries.joinToString(";;") { (fecha, reg) ->
+            "$fecha=${reg.animo}|${reg.etiquetaAnimo}|${reg.pausaCompletada}|${reg.relacionFamilia}|${reg.compania}|${reg.nivelEstres}"
+        }
         val ultimaFecha = historialAnimos.keys.maxOrNull()
 
         prefs.edit()
             .putInt("dias_racha", diasRacha)
             .putString("historial_animos", historialSerializado)
+            .putString("historial_detallado", detalladoSerializado)
             .apply {
                 if (ultimaFecha != null) {
                     putString("ultima_fecha_checkin", ultimaFecha)
@@ -213,7 +248,7 @@ class HomeViewModel : ViewModel() {
             animoSeleccionado != null && animoSeleccionado!! <= 1 ->
                 "Gracias por contarme cómo te sientes hoy, $nombreUsuario. Recuerda que puedes hacer una pausa de respiración o escribir en tu diario 💚"
             else ->
-                "¡Racha del día completada, $nombreUsuario! Tu emoción de hoy ya quedó registrada ✨"
+                "¡Racha del día completada, $nombreUsuario! Tu emoción y respuestas de hoy ya quedaron registradas ✨"
         }
 
     val consejoDelDia: Pair<String, String>
@@ -245,10 +280,10 @@ class HomeViewModel : ViewModel() {
         }
     }
 
-    fun completarRachaHoy() {
+    fun completarRachaHoy(detalle: RegistroCheckInDetallado? = null) {
         val hoyIso = obtenerFechaIsoHoy()
         fechaHoyIso = hoyIso
-        val animoFinal = animoSeleccionado ?: 2
+        val animoFinal = detalle?.animo ?: animoSeleccionado ?: 2
 
         if (!checkInCompletadoHoy) {
             checkInCompletadoHoy = true
@@ -256,24 +291,12 @@ class HomeViewModel : ViewModel() {
             diasRacha += 1
             animoSeleccionado = animoFinal
             historialAnimos[hoyIso] = animoFinal
+            if (detalle != null) {
+                historialDetallado[hoyIso] = detalle
+            }
             diasCompletados[indiceHoy] = true
             guardarEnPreferencias()
         }
-    }
-
-    // Permite registrar/actualizar un día específico (útil también para probar patrones)
-    fun registrarAnimoEnFecha(fechaIso: String, animo: Int) {
-        historialAnimos[fechaIso] = animo.coerceIn(0, 4)
-        if (fechaIso == fechaHoyIso) {
-            animoSeleccionado = animo.coerceIn(0, 4)
-            if (!checkInCompletadoHoy) {
-                checkInCompletadoHoy = true
-                rachaPerdida = false
-                diasRacha += 1
-            }
-        }
-        actualizarTira14Dias(fechaHoyIso)
-        guardarEnPreferencias()
     }
 
     fun toggleDetalleRacha() {
@@ -290,10 +313,10 @@ class HomeViewModel : ViewModel() {
 
         return when {
             checkInCompletadoHoy -> {
-                // Simula que ya pasó a un nuevo día (habilita check-in de hoy)
                 checkInCompletadoHoy = false
                 animoSeleccionado = null
                 historialAnimos.remove(fechaHoyIso)
+                historialDetallado.remove(fechaHoyIso)
                 if (!historialAnimos.containsKey(ayerIso)) {
                     historialAnimos[ayerIso] = 3
                 }
@@ -305,10 +328,9 @@ class HomeViewModel : ViewModel() {
                         .putInt("dias_racha", diasRacha)
                         .apply()
                 }
-                "Simulación: Nuevo día disponible (racha actual: $diasRacha)"
+                "Demo: Nuevo día disponible (racha actual: $diasRacha)"
             }
             !rachaPerdida -> {
-                // Simula que pasaron >24h sin registro -> racha vuelve a 0
                 rachaPerdida = true
                 diasRacha = 0
                 if (ctx != null) {
@@ -318,7 +340,7 @@ class HomeViewModel : ViewModel() {
                         .putInt("dias_racha", 0)
                         .apply()
                 }
-                "Simulación: Pasaron +24h sin registro → Racha en 0"
+                "Demo: Pasaron +24h sin registro → Racha en 0"
             }
             else -> {
                 rachaPerdida = false
@@ -330,7 +352,7 @@ class HomeViewModel : ViewModel() {
                         .putInt("dias_racha", 1)
                         .apply()
                 }
-                "Simulación: Listo para iniciar nueva racha hoy"
+                "Demo: Listo para iniciar nueva racha hoy"
             }
         }
     }

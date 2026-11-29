@@ -222,6 +222,7 @@ fun EncabezadoCheckIn(
     paso: Int,
     totalPasos: Int = 3,
     titulo: String? = null,
+    diasRacha: Int = DatosDePrueba.DIAS_RACHA,
     onCerrar: () -> Unit
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -237,7 +238,7 @@ fun EncabezadoCheckIn(
                     Text(titulo, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = TextoOscuro)
                 }
             }
-            ChipRacha(dias = DatosDePrueba.DIAS_RACHA)
+            ChipRacha(dias = diasRacha)
         }
         Spacer(modifier = Modifier.height(12.dp))
         Row(

@@ -27,10 +27,11 @@ data class ReporteBienestarAnalisis(
     val totalRegistros: Int,
     val promedioNumerico: Float,
     val estadoPredominante: String,
-    val conteoPorEstado: List<Pair<String, Int>>, // Etiqueta -> cantidad
+    val conteoPorEstado: List<Pair<String, Int>>,
+    val resumenEntornoVinculos: String,
     val tituloCambio: String,
     val detalleCambio: String,
-    val tendenciaPositiva: Boolean?, // true = sube, false = baja, null = estable
+    val tendenciaPositiva: Boolean?,
     val patronesDetectados: List<String>,
     val resumenEvolucion: String,
     val recomendaciones: List<String>
@@ -43,7 +44,7 @@ class CalendarioViewmodel : ViewModel() {
     var anioSeleccionado by mutableIntStateOf(calActual.get(Calendar.YEAR))
         private set
 
-    var mesSeleccionado by mutableIntStateOf(calActual.get(Calendar.MONTH)) // 0..11
+    var mesSeleccionado by mutableIntStateOf(calActual.get(Calendar.MONTH))
         private set
 
     var fechaSeleccionadaIso by mutableStateOf(HomeViewModel.obtenerFechaIsoHoy())
@@ -93,23 +94,21 @@ class CalendarioViewmodel : ViewModel() {
     }
 
     fun etiquetaAnimo(animo: Int?): String = when (animo) {
-        0 -> "Mal / Triste"
-        1 -> "Bajo"
+        0 -> "Triste / Mal"
+        1 -> "Estresado / Bajo"
         2 -> "Neutral"
-        3 -> "Bien"
-        4 -> "Genial"
+        3 -> "Tranquilo / Bien"
+        4 -> "Excelente / Genial"
         else -> "Sin registro"
     }
 
-    // ------------------------------------------------------------------
-    // MOTOR DE ANÁLISIS (5 REQUERIMIENTOS DEL MÓDULO)
-    // ------------------------------------------------------------------
     fun analizarRegistros(
         historial: Map<String, Int>,
+        historialDetallado: Map<String, RegistroCheckInDetallado>,
         diasRacha: Int,
         nombreUsuario: String
     ): ReporteBienestarAnalisis {
-        val ordenados = historial.toSortedMap().toList() // Pair(fechaIso, 0..4)
+        val ordenados = historial.toSortedMap().toList()
         val total = ordenados.size
 
         if (total == 0) {
@@ -118,24 +117,25 @@ class CalendarioViewmodel : ViewModel() {
                 promedioNumerico = 0f,
                 estadoPredominante = "Sin registros aún",
                 conteoPorEstado = listOf(
-                    "Genial" to 0, "Bien" to 0, "Neutral" to 0, "Bajo" to 0, "Mal" to 0
+                    "Excelente" to 0, "Tranquilo" to 0, "Neutral" to 0, "Estresado" to 0, "Triste" to 0
                 ),
+                resumenEntornoVinculos = "Aún no hay respuestas registradas sobre tu entorno, nivel de estrés o vínculos.",
                 tituloCambio = "Sin historial suficiente",
                 detalleCambio = "Completa tu primer check-in emocional hoy para iniciar el análisis de tu evolución.",
                 tendenciaPositiva = null,
                 patronesDetectados = listOf(
                     "Aún no hay suficientes días registrados para detectar patrones recurrentes."
                 ),
-                resumenEvolucion = "$nombreUsuario, todavía no tienes registros emocionales guardados. Cada check-in diario nos permitirá identificar tus cambios y acompañarte mejor.",
+                resumenEvolucion = "$nombreUsuario, todavía no tienes registros emocionales guardados. Cada check-in diario nos permitirá cruzar tu estado de ánimo con tu estrés y tus vínculos.",
                 recomendaciones = listOf(
-                    "Realiza tu primer registro emocional desde la pantalla de Inicio.",
-                    "Dedica 3 minutos al ejercicio de respiración guiada para conectar contigo.",
+                    "Realiza tu primer registro completo desde la pantalla de Inicio.",
+                    "Completa el ejercicio de atención plena en la Pausa Activa.",
                     "Escribe cómo te sientes hoy en tu Diario emocional."
                 )
             )
         }
 
-        // 1. ANALIZAR REGISTROS DEL USUARIO
+        // 1. ANALIZAR REGISTROS DEL USUARIO (ÁNIMO + PREGUNTAS DEL CHECK-IN)
         val valores = ordenados.map { it.second }
         val promedio = valores.average().toFloat()
 
@@ -146,13 +146,28 @@ class CalendarioViewmodel : ViewModel() {
         val cMal = valores.count { it == 0 }
 
         val conteos = listOf(
-            "Genial" to cGenial,
-            "Bien" to cBien,
+            "Excelente" to cGenial,
+            "Tranquilo" to cBien,
             "Neutral" to cNeutral,
-            "Bajo" to cBajo,
-            "Mal" to cMal
+            "Estresado" to cBajo,
+            "Triste" to cMal
         )
         val predominante = conteos.maxByOrNull { it.second }?.first ?: "Neutral"
+
+        val detallesOrdenados = historialDetallado.toSortedMap().values.toList()
+        val diasAltoEstres = detallesOrdenados.count { it.nivelEstres == "Sí, bastante" }
+        val diasSoledad = detallesOrdenados.count { it.compania == "Me sentí solo" }
+        val diasTensionFamilia = detallesOrdenados.count {
+            it.relacionFamilia == "Hubo tensión" || it.relacionFamilia == "Me sentí incomprendido"
+        }
+        val pausasHechas = detallesOrdenados.count { it.pausaCompletada }
+
+        val resumenEntorno = if (detallesOrdenados.isNotEmpty()) {
+            "En ${detallesOrdenados.size} check-ins completos: $diasAltoEstres días con bastante estrés, " +
+                    "$diasTensionFamilia con tensión familiar, $diasSoledad sintiéndote solo y $pausasHechas pausas activas completadas."
+        } else {
+            "Completa los 3 pasos del check-in para incluir el análisis de entorno, estrés y vínculos."
+        }
 
         // 2. IDENTIFICAR CAMBIOS EN LOS REGISTROS
         val tituloCambio: String
@@ -170,7 +185,7 @@ class CalendarioViewmodel : ViewModel() {
             when {
                 delta <= -0.5 -> {
                     tituloCambio = "Descenso emocional reciente"
-                    detalleCambio = "Tus registros más recientes bajaron respecto a tus días anteriores (de ${String.format(Locale.US, "%.1f", anteriores)} a ${String.format(Locale.US, "%.1f", recientes)} / 4.0)."
+                    detalleCambio = "Tus registros recientes bajaron respecto a los anteriores (de ${String.format(Locale.US, "%.1f", anteriores)} a ${String.format(Locale.US, "%.1f", recientes)} / 4.0)."
                     tendenciaPositiva = false
                 }
                 delta >= 0.5 -> {
@@ -191,42 +206,52 @@ class CalendarioViewmodel : ViewModel() {
             }
         } else {
             tituloCambio = "Primer registro completado"
-            detalleCambio = "Registraste un estado '${etiquetaAnimo(valores.first())}'. Sigue registrando mañana para comparar tu evolución."
+            detalleCambio = "Registraste '${etiquetaAnimo(valores.first())}'. Sigue registrando mañana para comparar tu evolución."
             tendenciaPositiva = null
         }
 
-        // 3. IDENTIFICAR POSIBLES PATRONES
+        // 3. IDENTIFICAR POSIBLES PATRONES (CRUZANDO ÁNIMO + PREGUNTAS)
         val patrones = mutableListOf<String>()
         val ultimos3 = valores.takeLast(3)
         val diasTristesRecientes = ultimos3.count { it <= 1 }
 
         if (diasTristesRecientes >= 2) {
             patrones.add(
-                "Notamos que en los últimos días has estado triste o con ánimo bajo ($diasTristesRecientes de tus últimos ${ultimos3.size} registros). Esto suele indicar cansancio acumulado o sobrecarga emocional."
+                "Notamos que en los últimos días has estado triste o estresado ($diasTristesRecientes de tus últimos ${ultimos3.size} registros)."
             )
         }
 
-        val totalTristes = cMal + cBajo
-        if (total >= 3 && totalTristes.toFloat() / total >= 0.5f) {
+        // Cruce 1: Ánimo bajo + Alto estrés
+        val bajoConEstres = detallesOrdenados.count { it.animo <= 1 && it.nivelEstres == "Sí, bastante" }
+        if (bajoConEstres >= 1) {
             patrones.add(
-                "Más de la mitad de tus registros ($totalTristes de $total) reflejan tristeza, desánimo o estrés."
+                "En $bajoConEstres ${if (bajoConEstres == 1) "ocasión" else "ocasiones"} tu ánimo triste o bajo coincidió con haber reportado 'bastante estrés' en el check-in."
             )
         }
 
-        // Patrón por días entre semana vs fin de semana
-        val tristesEntreSemana = ordenados.count { (fecha, animo) ->
-            val dow = HomeViewModel.parsearFechaIso(fecha).get(Calendar.DAY_OF_WEEK)
-            animo <= 1 && dow in Calendar.MONDAY..Calendar.FRIDAY
+        // Cruce 2: Ánimo bajo + Soledad o tensión familiar
+        val bajoConVinculosTensos = detallesOrdenados.count {
+            it.animo <= 1 && (it.compania == "Me sentí solo" || it.relacionFamilia == "Hubo tensión" || it.relacionFamilia == "Me sentí incomprendido")
         }
-        if (tristesEntreSemana >= 2) {
+        if (bajoConVinculosTensos >= 1) {
             patrones.add(
-                "Tus bajones emocionales se concentran principalmente entre semana, posiblemente vinculados a tu carga académica o laboral."
+                "Tus bajones emocionales coinciden con días en los que te sentiste solo, incomprendido o hubo tensión con tu familia."
+            )
+        }
+
+        // Cruce 3: Factor protector (compañía / cercanía + buen ánimo)
+        val buenAnimoConApoyo = detallesOrdenados.count {
+            it.animo >= 3 && (it.compania == "Sí, apoyado" || it.relacionFamilia == "Muy cercana")
+        }
+        if (buenAnimoConApoyo >= 1) {
+            patrones.add(
+                "Sentirte apoyado y mantener cercanía familiar coincide directamente con tus días de mayor bienestar emocional."
             )
         }
 
         if (diasRacha >= 3 && promedio >= 2.5f) {
             patrones.add(
-                "Mantener tu racha activa ($diasRacha días seguidos) coincide con una mayor estabilidad en tu estado de ánimo."
+                "Mantener tu racha activa ($diasRacha días seguidos) refuerza tu estabilidad emocional diaria."
             )
         }
 
@@ -238,39 +263,32 @@ class CalendarioViewmodel : ViewModel() {
 
         // 4. GENERAR RESUMEN DE EVOLUCIÓN
         val resumen = buildString {
-            append("Durante los $total días registrados, tu estado emocional predominante ha sido '$predominante' ")
+            append("Durante los $total días registrados, tu estado predominante ha sido '$predominante' ")
             append("con un bienestar promedio de ${String.format(Locale.US, "%.0f", (promedio / 4f) * 100f)}%. ")
-            if (diasRacha > 0) {
-                append("Actualmente mantienes una racha activa de $diasRacha ${if (diasRacha == 1) "día" else "días"}. ")
+            if (detallesOrdenados.isNotEmpty()) {
+                val ultimoDet = detallesOrdenados.last()
+                append("En tu último check-in reportaste relación familiar '${ultimoDet.relacionFamilia.lowercase()}', ")
+                append("acompañamiento '${ultimoDet.compania.lowercase()}' y nivel de estrés '${ultimoDet.nivelEstres.lowercase()}'. ")
             }
-            append(
-                if (diasTristesRecientes >= 2) {
-                    "Tu evolución reciente sugiere prestar especial atención al descanso y al autocuidado emocional."
-                } else {
-                    "Tu seguimiento constante demuestra compromiso con tu bienestar diario."
-                }
-            )
+            if (diasRacha > 0) {
+                append("Mantienes una racha activa de $diasRacha ${if (diasRacha == 1) "día" else "días"}.")
+            }
         }
 
-        // 5. GENERAR RECOMENDACIONES DE APOYO
-        val recomendaciones = if (diasTristesRecientes >= 2 || promedio < 2.0f) {
-            listOf(
-                "Realiza la sesión de Respiración Guiada de 5 minutos para reducir la tensión acumulada.",
-                "Desahoga lo que estás sintiendo en tu Diario emocional o conversa con tu mascota Lumi.",
-                "Prioriza dormir al menos 7 horas hoy y comparte cómo te sientes con alguien de confianza."
-            )
-        } else if (promedio < 3.0f) {
-            listOf(
-                "Toma pausas activas cortas entre tus actividades para evitar saturación mental.",
-                "Registra en tu Diario al menos un logro pequeño del día para reforzar tu motivación.",
-                "Mantén tu check-in diario para seguir detectando cambios a tiempo."
-            )
-        } else {
-            listOf(
-                "¡Sigue así! Mantén tu rutina diaria de registro para conservar tu racha de $diasRacha días.",
-                "Aprovecha este buen momento emocional para fortalecer tus vínculos cercanos.",
-                "Guarda en tu Diario qué hábitos te están ayudando a sentirte bien."
-            )
+        // 5. GENERAR RECOMENDACIONES DE APOYO PERSONALIZADAS
+        val recomendaciones = mutableListOf<String>()
+        if (diasAltoEstres >= 1 || diasTristesRecientes >= 2) {
+            recomendaciones.add("Realiza la sesión de Respiración Guiada de 5 minutos para bajar el nivel de estrés acumulado.")
+        }
+        if (diasSoledad >= 1 || diasTensionFamilia >= 1) {
+            recomendaciones.add("Busca un espacio tranquilo para conversar con alguien de confianza o expresar lo que sientes en tu Diario.")
+        }
+        if (detallesOrdenados.isNotEmpty() && pausasHechas < detallesOrdenados.size) {
+            recomendaciones.add("Completa el juego de memoria en la Pausa Activa del check-in para entrenar tu enfoque y desconectarte unos minutos.")
+        }
+        if (recomendaciones.isEmpty()) {
+            recomendaciones.add("¡Excelente ritmo! Continúa con tus check-ins diarios para conservar tu racha de $diasRacha días.")
+            recomendaciones.add("Registra en tu Diario qué hábitos y vínculos te están ayudando a sentirte bien.")
         }
 
         return ReporteBienestarAnalisis(
@@ -278,6 +296,7 @@ class CalendarioViewmodel : ViewModel() {
             promedioNumerico = promedio,
             estadoPredominante = predominante,
             conteoPorEstado = conteos,
+            resumenEntornoVinculos = resumenEntorno,
             tituloCambio = tituloCambio,
             detalleCambio = detalleCambio,
             tendenciaPositiva = tendenciaPositiva,
@@ -287,9 +306,6 @@ class CalendarioViewmodel : ViewModel() {
         )
     }
 
-    // ------------------------------------------------------------------
-    // GENERACIÓN DE PDF EN DESCARGAS + ENVÍO POR CORREO
-    // ------------------------------------------------------------------
     fun generarYGuardarPdf(
         context: Context,
         nombreUsuario: String,
@@ -297,23 +313,23 @@ class CalendarioViewmodel : ViewModel() {
         analisis: ReporteBienestarAnalisis
     ): Uri? {
         val pdfDocument = PdfDocument()
-        val pageInfo = PdfDocument.PageInfo.Builder(595, 842, 1).create() // A4
+        val pageInfo = PdfDocument.PageInfo.Builder(595, 842, 1).create()
         val page = pdfDocument.startPage(pageInfo)
         val canvas: Canvas = page.canvas
 
         val paintTitulo = Paint().apply {
             color = android.graphics.Color.rgb(33, 150, 130)
-            textSize = 22f
+            textSize = 21f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
         val paintSubtitulo = Paint().apply {
             color = android.graphics.Color.rgb(45, 55, 72)
-            textSize = 14f
+            textSize = 13.5f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
         val paintTexto = Paint().apply {
             color = android.graphics.Color.rgb(74, 85, 104)
-            textSize = 11.5f
+            textSize = 11f
         }
         val paintGris = Paint().apply {
             color = android.graphics.Color.rgb(130, 140, 155)
@@ -324,61 +340,62 @@ class CalendarioViewmodel : ViewModel() {
             strokeWidth = 2f
         }
 
-        var y = 55f
+        var y = 48f
         val margenX = 44f
         val anchoUtil = 507f
 
-        // Encabezado
         canvas.drawText("LUMI • Reporte de Bienestar Emocional", margenX, y, paintTitulo)
-        y += 20f
+        y += 18f
         val fechaGeneracion = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(Calendar.getInstance().time)
         canvas.drawText("Usuario: $nombreUsuario   |   Fecha: $fechaGeneracion   |   Racha activa: $diasRacha días", margenX, y, paintGris)
-        y += 14f
+        y += 12f
         canvas.drawLine(margenX, y, margenX + anchoUtil, y, paintLinea)
-        y += 26f
+        y += 22f
 
         // 1. Análisis de registros
-        canvas.drawText("1. Análisis de Registros", margenX, y, paintSubtitulo)
-        y += 18f
+        canvas.drawText("1. Análisis de Registros, Entorno y Vínculos", margenX, y, paintSubtitulo)
+        y += 16f
         val bienestarPct = ((analisis.promedioNumerico / 4f) * 100f).toInt()
         canvas.drawText(
-            "• Total de registros: ${analisis.totalRegistros}   • Estado predominante: ${analisis.estadoPredominante}   • Bienestar promedio: $bienestarPct%",
+            "• Total registros: ${analisis.totalRegistros}   • Predomina: ${analisis.estadoPredominante}   • Bienestar: $bienestarPct%",
             margenX, y, paintTexto
         )
-        y += 16f
+        y += 15f
         val distribucion = analisis.conteoPorEstado.joinToString("  |  ") { "${it.first}: ${it.second}" }
-        canvas.drawText("• Distribución: $distribucion", margenX, y, paintTexto)
-        y += 26f
+        canvas.drawText("• Estados: $distribucion", margenX, y, paintTexto)
+        y += 15f
+        y = dibujarTextoMultilinea(canvas, "• ${analisis.resumenEntornoVinculos}", margenX, y, anchoUtil, paintTexto)
+        y += 14f
 
         // 2. Cambios identificados
         canvas.drawText("2. Identificación de Cambios", margenX, y, paintSubtitulo)
-        y += 18f
+        y += 16f
         canvas.drawText("• ${analisis.tituloCambio}", margenX, y, paintTexto)
-        y += 16f
+        y += 15f
         y = dibujarTextoMultilinea(canvas, analisis.detalleCambio, margenX + 10f, y, anchoUtil - 10f, paintTexto)
-        y += 16f
+        y += 14f
 
         // 3. Posibles patrones
-        canvas.drawText("3. Posibles Patrones Detectados", margenX, y, paintSubtitulo)
-        y += 18f
+        canvas.drawText("3. Posibles Patrones Identificados", margenX, y, paintSubtitulo)
+        y += 16f
         analisis.patronesDetectados.forEach { patron ->
             y = dibujarTextoMultilinea(canvas, "• $patron", margenX, y, anchoUtil, paintTexto)
-            y += 6f
+            y += 4f
         }
-        y += 12f
+        y += 10f
 
         // 4. Resumen de evolución
         canvas.drawText("4. Resumen de Evolución", margenX, y, paintSubtitulo)
-        y += 18f
+        y += 16f
         y = dibujarTextoMultilinea(canvas, analisis.resumenEvolucion, margenX, y, anchoUtil, paintTexto)
-        y += 18f
+        y += 14f
 
         // 5. Recomendaciones
         canvas.drawText("5. Recomendaciones de Apoyo", margenX, y, paintSubtitulo)
-        y += 18f
+        y += 16f
         analisis.recomendaciones.forEach { rec ->
             y = dibujarTextoMultilinea(canvas, "• $rec", margenX, y, anchoUtil, paintTexto)
-            y += 6f
+            y += 4f
         }
 
         pdfDocument.finishPage(page)
@@ -439,6 +456,7 @@ class CalendarioViewmodel : ViewModel() {
             appendLine()
             appendLine("• Racha actual: $diasRacha días")
             appendLine("• Estado predominante: ${analisis.estadoPredominante}")
+            appendLine("• Entorno y vínculos: ${analisis.resumenEntornoVinculos}")
             appendLine("• Cambio detectado: ${analisis.tituloCambio}")
             appendLine("• Patrón principal: ${analisis.patronesDetectados.firstOrNull() ?: ""}")
             appendLine()
@@ -485,13 +503,13 @@ class CalendarioViewmodel : ViewModel() {
                 lineaActual = prueba
             } else {
                 canvas.drawText(lineaActual, x, y, paint)
-                y += 15f
+                y += 14f
                 lineaActual = palabra
             }
         }
         if (lineaActual.isNotEmpty()) {
             canvas.drawText(lineaActual, x, y, paint)
-            y += 15f
+            y += 14f
         }
         return y
     }

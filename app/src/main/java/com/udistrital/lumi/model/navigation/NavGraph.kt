@@ -46,6 +46,7 @@ import com.udistrital.lumi.view.RachaScreen
 import com.udistrital.lumi.view.RegisterScreen
 import com.udistrital.lumi.view.RespiracionScreen
 import com.udistrital.lumi.view.VinculosScreen
+import com.udistrital.lumi.viewmodel.CheckInViewModel
 import com.udistrital.lumi.viewmodel.DiarioViewModel
 import com.udistrital.lumi.viewmodel.HomeViewModel
 import com.udistrital.lumi.viewmodel.LoginViewModel
@@ -97,6 +98,7 @@ fun LumiApp() {
     val diarioViewModel: DiarioViewModel = viewModel()
     val perfilViewModel: PerfilViewmodel = viewModel()
     val mascotaViewModel: MascotaViewModel = viewModel()
+    val checkInViewModel: CheckInViewModel = viewModel()
 
     // Sincroniza la racha y fecha con el reloj real del teléfono cada vez que la app pasa a primer plano
     DisposableEffect(lifecycleOwner) {
@@ -187,7 +189,7 @@ fun LumiApp() {
                                 println("¡Registro de usuario exitoso en Firebase!")
                             },
                             onError = { mensajeError ->
-                                println("Error en registro: $mensajeError")
+                                println("Error en registro: \$mensajeError")
                             }
                         )
                     }
@@ -201,9 +203,15 @@ fun LumiApp() {
             }
             composable(Rutas.INICIO) {
                 HomeScreen(
-                    onAnimoClick = { navController.navigate(Rutas.CHECKIN_ANIMO) },
+                    onAnimoClick = {
+                        checkInViewModel.reiniciarCheckIn(homeViewModel.animoSeleccionado)
+                        navController.navigate(Rutas.CHECKIN_ANIMO)
+                    },
                     onAvatarClick = { navController.navigate(Rutas.PERFIL) },
-                    onCompletarRachaClick = { navController.navigate(Rutas.CHECKIN_ANIMO) },
+                    onCompletarRachaClick = {
+                        checkInViewModel.reiniciarCheckIn(null)
+                        navController.navigate(Rutas.CHECKIN_ANIMO)
+                    },
                     onRespiracionClick = { navController.navigate(Rutas.RESPIRACION) },
                     onDiarioClick = { navController.navigate(Rutas.DIARIO) },
                     viewModel = homeViewModel
@@ -215,7 +223,10 @@ fun LumiApp() {
             composable(Rutas.MASCOTA) {
                 MascotaScreen(
                     onHablarClick = { navController.navigate(Rutas.CHAT) },
-                    onCompletarRachaClick = { navController.navigate(Rutas.CHECKIN_ANIMO) },
+                    onCompletarRachaClick = {
+                        checkInViewModel.reiniciarCheckIn(null)
+                        navController.navigate(Rutas.CHECKIN_ANIMO)
+                    },
                     homeViewModel = homeViewModel,
                     viewModel = mascotaViewModel
                 )
@@ -237,33 +248,43 @@ fun LumiApp() {
             composable(Rutas.CHECKIN_ANIMO) {
                 CheckInAnimoScreen(
                     onCerrar = { navController.popBackStack(Rutas.INICIO, inclusive = false) },
-                    onContinuar = { navController.navigate(Rutas.CHECKIN_PAUSA) }
+                    onContinuar = { navController.navigate(Rutas.CHECKIN_PAUSA) },
+                    diasRacha = homeViewModel.diasRacha,
+                    viewModel = checkInViewModel
                 )
             }
             composable(Rutas.CHECKIN_PAUSA) {
                 PausaActivaScreen(
                     onCerrar = { navController.popBackStack(Rutas.INICIO, inclusive = false) },
-                    onContinuar = { navController.navigate(Rutas.CHECKIN_VINCULOS) }
+                    onContinuar = { navController.navigate(Rutas.CHECKIN_VINCULOS) },
+                    diasRacha = homeViewModel.diasRacha,
+                    viewModel = checkInViewModel
                 )
             }
             composable(Rutas.CHECKIN_VINCULOS) {
                 VinculosScreen(
                     onCerrar = { navController.popBackStack(Rutas.INICIO, inclusive = false) },
                     onFinalizar = {
-                        homeViewModel.completarRachaHoy()
+                        val detalle = checkInViewModel.construirRegistroDetallado()
+                        homeViewModel.completarRachaHoy(detalle)
                         navController.navigate(Rutas.RACHA) {
                             popUpTo(Rutas.INICIO)
                         }
-                    }
+                    },
+                    diasRacha = homeViewModel.diasRacha,
+                    viewModel = checkInViewModel
                 )
             }
             composable(Rutas.RACHA) {
-                RachaScreen(onVolver = {
-                    navController.popBackStack(
-                        Rutas.INICIO,
-                        inclusive = false
-                    )
-                })
+                RachaScreen(
+                    diasRacha = homeViewModel.diasRacha,
+                    onVolver = {
+                        navController.popBackStack(
+                            Rutas.INICIO,
+                            inclusive = false
+                        )
+                    }
+                )
             }
 
             // --- FLUJO DE PERFIL ---

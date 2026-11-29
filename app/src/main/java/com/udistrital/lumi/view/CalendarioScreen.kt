@@ -25,9 +25,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.udistrital.lumi.model.components.ChipRacha
 import com.udistrital.lumi.model.components.FondoPastelLumi
@@ -65,11 +65,13 @@ fun CalendarioScreen(
 
     val analisis = remember(
         homeViewModel.historialAnimos.toMap(),
+        homeViewModel.historialDetallado.toMap(),
         homeViewModel.diasRacha,
         homeViewModel.nombreUsuario
     ) {
         viewModel.analizarRegistros(
             historial = homeViewModel.historialAnimos,
+            historialDetallado = homeViewModel.historialDetallado,
             diasRacha = homeViewModel.diasRacha,
             nombreUsuario = homeViewModel.nombreUsuario
         )
@@ -120,7 +122,11 @@ fun CalendarioScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         IconButton(onClick = { viewModel.mesAnterior() }) {
-                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Mes anterior", tint = TextoOscuro)
+                            Icon(
+                                Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                                contentDescription = "Mes anterior",
+                                tint = TextoOscuro
+                            )
                         }
                         Text(
                             text = viewModel.obtenerTituloMes(),
@@ -129,7 +135,11 @@ fun CalendarioScreen(
                             color = TextoOscuro
                         )
                         IconButton(onClick = { viewModel.mesSiguiente() }) {
-                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Mes siguiente", tint = TextoOscuro)
+                            Icon(
+                                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                contentDescription = "Mes siguiente",
+                                tint = TextoOscuro
+                            )
                         }
                     }
 
@@ -166,8 +176,10 @@ fun CalendarioScreen(
                     HorizontalDivider(color = Color(0xFFEDF2F7))
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    // Detalle del día seleccionado + registro rápido para probar patrones
+                    // Detalle del día seleccionado (ánimo + preguntas de vínculos/estrés/pausa)
                     val animoDiaSeleccionado = homeViewModel.historialAnimos[viewModel.fechaSeleccionadaIso]
+                    val detalleDia = homeViewModel.historialDetallado[viewModel.fechaSeleccionadaIso]
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -185,6 +197,19 @@ fun CalendarioScreen(
                                 fontSize = 12.sp,
                                 color = if (animoDiaSeleccionado != null) VerdeLumi else TextoGris
                             )
+                            if (detalleDia != null) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = "Familia: ${detalleDia.relacionFamilia} • Compañía: ${detalleDia.compania}",
+                                    fontSize = 11.sp,
+                                    color = TextoGris
+                                )
+                                Text(
+                                    text = "Estrés: ${detalleDia.nivelEstres} • Pausa activa: ${if (detalleDia.pausaCompletada) "Completada" else "Omitida"}",
+                                    fontSize = 11.sp,
+                                    color = TextoGris
+                                )
+                            }
                         }
                         if (animoDiaSeleccionado != null) {
                             Icon(
@@ -211,7 +236,7 @@ fun CalendarioScreen(
             )
             Spacer(modifier = Modifier.height(10.dp))
 
-            // 1. ANALIZAR REGISTROS DEL USUARIO
+            // 1. ANALIZAR REGISTROS DEL USUARIO (ÁNIMO + ENTORNO/VÍNCULOS)
             Surface(
                 shape = RoundedCornerShape(20.dp),
                 color = Color.White.copy(alpha = 0.95f),
@@ -220,7 +245,7 @@ fun CalendarioScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "1. Análisis de registros",
+                        text = "1. Análisis de registros, entorno y vínculos",
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = TextoOscuro
@@ -263,7 +288,7 @@ fun CalendarioScreen(
                                 text = etiqueta,
                                 fontSize = 12.sp,
                                 color = TextoOscuro,
-                                modifier = Modifier.width(62.dp)
+                                modifier = Modifier.width(68.dp)
                             )
                             LinearProgressIndicator(
                                 progress = { cantidad.toFloat() / maxConteo },
@@ -283,6 +308,21 @@ fun CalendarioScreen(
                                 modifier = Modifier.width(26.dp)
                             )
                         }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color(0xFFF6F9F8),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = analisis.resumenEntornoVinculos,
+                            fontSize = 12.sp,
+                            lineHeight = 17.sp,
+                            color = TextoGris,
+                            modifier = Modifier.padding(10.dp)
+                        )
                     }
                 }
             }
@@ -473,7 +513,12 @@ fun CalendarioScreen(
                         .weight(1f)
                         .height(50.dp)
                 ) {
-                    Icon(Icons.Outlined.PictureAsPdf, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                    Icon(
+                        Icons.Outlined.PictureAsPdf,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp)
+                    )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("Descargar PDF", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 }
@@ -493,7 +538,12 @@ fun CalendarioScreen(
                         .weight(1f)
                         .height(50.dp)
                 ) {
-                    Icon(Icons.Outlined.Email, contentDescription = null, tint = VerdeLumi, modifier = Modifier.size(18.dp))
+                    Icon(
+                        Icons.Outlined.Email,
+                        contentDescription = null,
+                        tint = VerdeLumi,
+                        modifier = Modifier.size(18.dp)
+                    )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("Enviar correo", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = VerdeLumi)
                 }
@@ -556,7 +606,6 @@ private fun CuadriculaMesReal(
     }
 
     val diasEnMes = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
-    // Convertir DAY_OF_WEEK (Domingo=1..Sábado=7) a offset Lunes=0..Domingo=6
     val primerDiaSemana = when (cal.get(Calendar.DAY_OF_WEEK)) {
         Calendar.MONDAY -> 0
         Calendar.TUESDAY -> 1
@@ -656,11 +705,11 @@ private fun CajaMetricaReporte(
 }
 
 private fun colorPorAnimo(animo: Int): Color = when (animo) {
-    0 -> Color(0xFFEB6E60) // Mal / Triste
-    1 -> Color(0xFFF4A261) // Bajo
+    0 -> Color(0xFFEB6E60) // Triste / Mal
+    1 -> Color(0xFFF4A261) // Estresado / Bajo
     2 -> Color(0xFF8D99AE) // Neutral
-    3 -> VerdeLumi         // Bien
-    4 -> Color(0xFF2EC4B6) // Genial
+    3 -> VerdeLumi         // Tranquilo / Bien
+    4 -> Color(0xFF2EC4B6) // Excelente / Genial
     else -> Color.Transparent
 }
 
