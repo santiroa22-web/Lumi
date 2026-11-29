@@ -20,20 +20,23 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-
 import com.udistrital.lumi.model.theme.TextoGris
 import com.udistrital.lumi.model.theme.VerdeClaro
 import com.udistrital.lumi.model.theme.VerdeLumi
 import com.udistrital.lumi.view.CalendarioScreen
+import com.udistrital.lumi.view.CambiarCorreoScreen
 import com.udistrital.lumi.view.ChatScreen
 import com.udistrital.lumi.view.CheckInAnimoScreen
 import com.udistrital.lumi.view.DiarioScreen
+import com.udistrital.lumi.view.EliminarCuentaScreen
 import com.udistrital.lumi.view.HomeScreen
 import com.udistrital.lumi.view.LoginScreen
 import com.udistrital.lumi.view.MascotaScreen
+import com.udistrital.lumi.view.MisMetasScreen
 import com.udistrital.lumi.view.OlvidoContrasenaScreen
 import com.udistrital.lumi.view.OnboardingScreen
 import com.udistrital.lumi.view.PausaActivaScreen
+import com.udistrital.lumi.view.PerfilScreen
 import com.udistrital.lumi.view.RachaScreen
 import com.udistrital.lumi.view.RegisterScreen
 import com.udistrital.lumi.view.RespiracionScreen
@@ -41,10 +44,10 @@ import com.udistrital.lumi.view.VinculosScreen
 import com.udistrital.lumi.viewmodel.DiarioViewModel
 import com.udistrital.lumi.viewmodel.HomeViewModel
 import com.udistrital.lumi.viewmodel.LoginViewModel
+import com.udistrital.lumi.viewmodel.PerfilViewmodel
 import com.udistrital.lumi.viewmodel.RecuperacionViewModel
 import com.udistrital.lumi.viewmodel.RegisterViewModel
 
-// Rutas de la app
 object Rutas {
     const val LOGIN = "login"
     const val REGISTRO = "registro"
@@ -60,6 +63,10 @@ object Rutas {
     const val RACHA = "racha"
     const val RESPIRACION = "respiracion"
     const val DIARIO = "diario"
+    const val PERFIL = "perfil"
+    const val CAMBIAR_CORREO = "cambiar_correo"
+    const val MIS_METAS = "mis_metas"
+    const val ELIMINAR_CUENTA = "eliminar_cuenta"
 }
 
 data class ItemBarra(val ruta: String, val titulo: String, val icono: ImageVector)
@@ -77,9 +84,9 @@ fun LumiApp() {
     val rutaActual = entradaActual?.destination?.route
 
     val loginViewModel: LoginViewModel = viewModel()
-    // ViewModels compartidos en memoria durante toda la sesión
     val homeViewModel: HomeViewModel = viewModel()
     val diarioViewModel: DiarioViewModel = viewModel()
+    val perfilViewModel: PerfilViewmodel = viewModel()
 
     val mostrarBarra = rutaActual in listOf(Rutas.INICIO, Rutas.CALENDARIO, Rutas.MASCOTA)
 
@@ -152,6 +159,8 @@ fun LumiApp() {
                             aceptaTerminosInput = aceptaTerminos,
                             onExito = {
                                 homeViewModel.actualizarNombreUsuario(nombre)
+                                perfilViewModel.nombreUsuario = nombre
+                                perfilViewModel.correoActual = correo
                                 println("¡Registro de usuario exitoso en Firebase!")
                             },
                             onError = { mensajeError ->
@@ -170,7 +179,7 @@ fun LumiApp() {
             composable(Rutas.INICIO) {
                 HomeScreen(
                     onAnimoClick = { navController.navigate(Rutas.CHECKIN_ANIMO) },
-                    onAvatarClick = { navController.navigate(Rutas.CHAT) },
+                    onAvatarClick = { navController.navigate(Rutas.PERFIL) },
                     onCompletarRachaClick = { navController.navigate(Rutas.CHECKIN_ANIMO) },
                     onRespiracionClick = { navController.navigate(Rutas.RESPIRACION) },
                     onDiarioClick = { navController.navigate(Rutas.DIARIO) },
@@ -178,7 +187,6 @@ fun LumiApp() {
                 )
             }
             composable(Rutas.CALENDARIO) {
-                // Ahora comparte exactamente el mismo estado de racha y ánimo del Home
                 CalendarioScreen(homeViewModel = homeViewModel)
             }
             composable(Rutas.MASCOTA) {
@@ -214,7 +222,6 @@ fun LumiApp() {
                 VinculosScreen(
                     onCerrar = { navController.popBackStack(Rutas.INICIO, inclusive = false) },
                     onFinalizar = {
-                        // Al terminar todo el flujo del check-in, sumamos la racha del día
                         homeViewModel.completarRachaHoy()
                         navController.navigate(Rutas.RACHA) {
                             popUpTo(Rutas.INICIO)
@@ -229,6 +236,47 @@ fun LumiApp() {
                         inclusive = false
                     )
                 })
+            }
+
+            // --- FLUJO DE PERFIL ---
+            composable(Rutas.PERFIL) {
+                PerfilScreen(
+                    viewModel = perfilViewModel,
+                    onBack = { navController.popBackStack() },
+                    onIrACambiarCorreo = { navController.navigate(Rutas.CAMBIAR_CORREO) },
+                    onIrAMisMetas = { navController.navigate(Rutas.MIS_METAS) },
+                    onIrAEliminarCuenta = { navController.navigate(Rutas.ELIMINAR_CUENTA) },
+                    onCerrarSesion = {
+                        loginViewModel.reiniciarNavegacion()
+                        navController.navigate(Rutas.LOGIN) {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    }
+                )
+            }
+            composable(Rutas.CAMBIAR_CORREO) {
+                CambiarCorreoScreen(
+                    viewModel = perfilViewModel,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+            composable(Rutas.MIS_METAS) {
+                MisMetasScreen(
+                    viewModel = perfilViewModel,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+            composable(Rutas.ELIMINAR_CUENTA) {
+                EliminarCuentaScreen(
+                    viewModel = perfilViewModel,
+                    onBack = { navController.popBackStack() },
+                    onCuentaEliminadaALogin = {
+                        loginViewModel.reiniciarNavegacion()
+                        navController.navigate(Rutas.LOGIN) {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    }
+                )
             }
         }
     }

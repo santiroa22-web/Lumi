@@ -1,11 +1,14 @@
 package com.udistrital.lumi.model.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.LocalFireDepartment
@@ -15,10 +18,14 @@ import androidx.compose.material.icons.filled.SentimentSatisfied
 import androidx.compose.material.icons.filled.SentimentVeryDissatisfied
 import androidx.compose.material.icons.filled.SentimentVerySatisfied
 import androidx.compose.material.icons.outlined.Circle
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -27,7 +34,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.text.KeyboardOptions
 import com.udistrital.lumi.model.DatosDePrueba
 import com.udistrital.lumi.model.theme.GrisBoton
 import com.udistrital.lumi.model.theme.NaranjaRacha
@@ -37,10 +43,6 @@ import com.udistrital.lumi.model.theme.VerdeClaro
 import com.udistrital.lumi.model.theme.VerdeLumi
 import com.udistrital.lumi.model.theme.VerdeSuave
 
-// Componentes que se repetian en varias pantallas.
-// Antes el TextField estaba copiado 5 veces y ademas tenia value = "" fijo,
-// por eso no se podia escribir nada en el login ni en el registro.
-
 @Composable
 fun CampoTexto(
     etiqueta: String,
@@ -49,9 +51,12 @@ fun CampoTexto(
     placeholder: String,
     icono: ImageVector,
     esContrasena: Boolean = false,
+    mostrarOjoContrasena: Boolean = false,
     tipoTeclado: KeyboardType = KeyboardType.Text,
     accionDerecha: (@Composable () -> Unit)? = null
 ) {
+    var contrasenaVisible by remember { mutableStateOf(false) }
+
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -74,8 +79,22 @@ fun CampoTexto(
             onValueChange = onValorChange,
             placeholder = { Text(placeholder, color = Color.LightGray) },
             leadingIcon = { Icon(icono, contentDescription = null, tint = Color.Gray) },
-            // La contraseña ahora sale con puntos
-            visualTransformation = if (esContrasena) PasswordVisualTransformation() else VisualTransformation.None,
+            trailingIcon = if (esContrasena && mostrarOjoContrasena) {
+                {
+                    IconButton(onClick = { contrasenaVisible = !contrasenaVisible }) {
+                        Icon(
+                            imageVector = if (contrasenaVisible) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
+                            contentDescription = null,
+                            tint = Color.Gray
+                        )
+                    }
+                }
+            } else null,
+            visualTransformation = if (esContrasena && !contrasenaVisible) {
+                PasswordVisualTransformation()
+            } else {
+                VisualTransformation.None
+            },
             keyboardOptions = KeyboardOptions(
                 keyboardType = if (esContrasena) KeyboardType.Password else tipoTeclado
             ),
@@ -99,7 +118,8 @@ fun BotonPrincipal(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     habilitado: Boolean = true,
-    mostrarFlecha: Boolean = true
+    mostrarFlecha: Boolean = true,
+    colorContenedor: Color = VerdeLumi
 ) {
     Button(
         onClick = onClick,
@@ -108,7 +128,7 @@ fun BotonPrincipal(
             .fillMaxWidth()
             .height(52.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = VerdeLumi,
+            containerColor = colorContenedor,
             contentColor = Color.White,
             disabledContainerColor = GrisBoton,
             disabledContentColor = Color(0xFF9E9E9E)
@@ -127,7 +147,6 @@ fun BotonPrincipal(
     }
 }
 
-// Chip naranja/verde con la racha de dias
 @Composable
 fun ChipRacha(dias: Int) {
     Surface(
@@ -146,12 +165,11 @@ fun ChipRacha(dias: Int) {
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(4.dp))
-            Text("$dias días", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = VerdeLumi)
+            Text("\$dias días", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = VerdeLumi)
         }
     }
 }
 
-// Devuelve la carita segun el estado de animo (0 a 4)
 fun iconoAnimo(animo: Int): ImageVector {
     return when (animo) {
         0 -> Icons.Default.SentimentVeryDissatisfied
@@ -163,7 +181,6 @@ fun iconoAnimo(animo: Int): ImageVector {
     }
 }
 
-// Fila de las 5 caritas (se usa en el Home)
 @Composable
 fun SelectorAnimo(
     seleccionado: Int?,
@@ -200,7 +217,6 @@ fun SelectorAnimo(
     }
 }
 
-// Encabezado de los 3 pasos del registro diario: X, racha y barra de progreso
 @Composable
 fun EncabezadoCheckIn(
     paso: Int,
@@ -228,8 +244,8 @@ fun EncabezadoCheckIn(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text("PASO $paso DE $totalPasos", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = VerdeLumi)
-            Text("${paso * 100 / totalPasos}%", fontSize = 12.sp, color = TextoGris)
+            Text("PASO $paso DE$totalPasos", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = VerdeLumi)
+            Text("\${paso * 100 / totalPasos}%", fontSize = 12.sp, color = TextoGris)
         }
         Spacer(modifier = Modifier.height(6.dp))
         LinearProgressIndicator(
@@ -243,7 +259,6 @@ fun EncabezadoCheckIn(
     }
 }
 
-// Barra de progreso con icono, usada en la pantalla de la mascota
 @Composable
 fun BarraEstadistica(
     nombre: String,
@@ -263,7 +278,7 @@ fun BarraEstadistica(
             }
             Spacer(modifier = Modifier.width(10.dp))
             Text(nombre, fontSize = 14.sp, color = TextoOscuro, modifier = Modifier.weight(1f))
-            Text("$valor%", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = TextoOscuro)
+            Text("\$valor%", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = TextoOscuro)
         }
         Spacer(modifier = Modifier.height(8.dp))
         LinearProgressIndicator(
@@ -274,5 +289,44 @@ fun BarraEstadistica(
             color = VerdeLumi,
             trackColor = GrisBoton
         )
+    }
+}
+
+@Composable
+fun FondoPastelLumi(content: @Composable BoxScope.() -> Unit) {
+    val gradiente = Brush.linearGradient(
+        colors = listOf(
+            Color(0xFFD9F3F5),
+            Color(0xFFF3F6F9),
+            Color(0xFFFDE4D8)
+        ),
+        start = Offset(0f, 0f),
+        end = Offset(1000f, 1800f)
+    )
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(gradiente)
+            .statusBarsPadding()
+            .navigationBarsPadding(),
+        content = content
+    )
+}
+
+@Composable
+fun EncabezadoVolver(onVolver: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = onVolver) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = "Volver",
+                tint = TextoOscuro
+            )
+        }
     }
 }

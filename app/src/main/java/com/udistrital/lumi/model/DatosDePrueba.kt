@@ -44,3 +44,16 @@ object DatosDePrueba {
         "Te escucho. Recuerda que también puedes hablar con alguien de confianza."
     )
 }
+data class MetaBienestarOpcion(
+    val titulo: String,
+    val iconoNombre: String, // "estres", "relaciones", "motivacion", "sueno"
+    val colorFondoHex: Long,
+    val colorIconoHex: Long
+)
+
+val metasBienestarDisponibles = listOf(
+    MetaBienestarOpcion("Manejo del estrés", "estres", 0xFFFFE8D6, 0xFFE07A5F),
+    MetaBienestarOpcion("Relaciones", "relaciones", 0xFFFFE0E6, 0xFFE56B6F),
+    MetaBienestarOpcion("Motivación", "motivacion", 0xFFDFF6F0, 0xFF15B89A),
+    MetaBienestarOpcion("Sueño", "sueno", 0xFFE3E7FF, 0xFF6B7AE8)
+)
