@@ -1,35 +1,29 @@
 package com.udistrital.lumi.viewmodel
 
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import com.google.firebase.auth.FirebaseAuth
 import com.udistrital.lumi.model.DatosDePrueba
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
+import java.util.concurrent.TimeUnit
 
 class HomeViewModel : ViewModel() {
 
     private val auth = FirebaseAuth.getInstance()
+    private var appContext: Context? = null
 
     var nombreUsuario by mutableStateOf(extraerNombreDeUsuario(auth.currentUser))
         private set
 
-    private val authListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
-        nombreUsuario = extraerNombreDeUsuario(firebaseAuth.currentUser)
-    }
-
-    init {
-        auth.addAuthStateListener(authListener)
-    }
-
-    override fun onCleared() {
-        super.onCleared()
-        auth.removeAuthStateListener(authListener)
-    }
-
-    var diasRacha by mutableIntStateOf(DatosDePrueba.DIAS_RACHA)
+    var diasRacha by mutableIntStateOf(0)
         private set
 
     var checkInCompletadoHoy by mutableStateOf(false)
@@ -41,22 +35,139 @@ class HomeViewModel : ViewModel() {
     var mostrarDetalleRacha by mutableStateOf(true)
         private set
 
+    // Fecha real del dispositivo en formato yyyy-MM-dd
+    var fechaHoyIso by mutableStateOf(obtenerFechaIsoHoy())
+        private set
+
+    // Historial real de estados de ánimo: "yyyy-MM-dd" -> 0..4
+    val historialAnimos = mutableStateMapOf<String, Int>()
+
     // Calendario de 2 semanas en el Home (14 días, índice 8 = Hoy)
-    val etiquetasDias = listOf(
-        "L", "M", "X", "J", "V", "S", "D",
-        "L", "M", "X", "J", "V", "S", "D"
-    )
     val indiceHoy = 8
+    val etiquetasDias = mutableStateListOf<String>().apply {
+        addAll(generarEtiquetas14Dias(obtenerFechaIsoHoy()))
+    }
 
     val diasCompletados = mutableStateListOf<Boolean>().apply {
-        val previos = DatosDePrueba.DIAS_RACHA.coerceIn(0, 8)
-        for (i in 0 until 14) {
-            add(i in (indiceHoy - previos) until indiceHoy)
-        }
+        repeat(14) { add(false) }
     }
 
     var animoSeleccionado by mutableStateOf<Int?>(null)
         private set
+
+    private val authListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
+        nombreUsuario = extraerNombreDeUsuario(firebaseAuth.currentUser)
+        appContext?.let { sincronizarConRelojDispositivo(it) }
+    }
+
+    init {
+        auth.addAuthStateListener(authListener)
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        auth.removeAuthStateListener(authListener)
+    }
+
+    // Se llama al abrir la app y cada vez que vuelve de segundo plano (ON_RESUME)
+    fun sincronizarConRelojDispositivo(context: Context) {
+        appContext = context.applicationContext
+        val prefs = context.getSharedPreferences(nombrePrefsUsuario(), Context.MODE_PRIVATE)
+
+        val hoyIso = obtenerFechaIsoHoy()
+        fechaHoyIso = hoyIso
+
+        // Cargar historial guardado de estados de ánimo
+        historialAnimos.clear()
+        val historialRaw = prefs.getString("historial_animos", "") ?: ""
+        if (historialRaw.isNotBlank()) {
+            historialRaw.split(";").forEach { par ->
+                val partes = par.split(":")
+                if (partes.size == 2) {
+                    val valor = partes[1].toIntOrNull()
+                    if (valor != null) {
+                        historialAnimos[partes[0]] = valor
+                    }
+                }
+            }
+        }
+
+        val ultimaFechaIso = prefs.getString("ultima_fecha_checkin", null)
+        val rachaGuardada = prefs.getInt("dias_racha", 0)
+
+        if (ultimaFechaIso == null) {
+            diasRacha = 0
+            checkInCompletadoHoy = false
+            rachaPerdida = false
+            animoSeleccionado = null
+        } else {
+            val diasDiferencia = calcularDiasEntre(ultimaFechaIso, hoyIso)
+            when {
+                diasDiferencia <= 0L -> {
+                    // Mismo día: racha de hoy ya completada
+                    diasRacha = rachaGuardada
+                    checkInCompletadoHoy = true
+                    rachaPerdida = false
+                    animoSeleccionado = historialAnimos[hoyIso] ?: animoSeleccionado
+                }
+                diasDiferencia == 1L -> {
+                    // Pasó 1 día (cambió la fecha del celular): habilita nuevo check-in y conserva racha
+                    diasRacha = rachaGuardada
+                    checkInCompletadoHoy = false
+                    rachaPerdida = false
+                    animoSeleccionado = null
+                }
+                else -> {
+                    // Pasaron 2 o más días sin registrar (>24h perdidas): racha vuelve a 0
+                    diasRacha = 0
+                    checkInCompletadoHoy = false
+                    rachaPerdida = rachaGuardada > 0
+                    animoSeleccionado = null
+                    prefs.edit().putInt("dias_racha", 0).apply()
+                }
+            }
+        }
+
+        actualizarTira14Dias(hoyIso)
+    }
+
+    private fun nombrePrefsUsuario(): String {
+        val uid = auth.currentUser?.uid ?: "invitado"
+        return "lumi_racha_$uid"
+    }
+
+    private fun guardarEnPreferencias() {
+        val ctx = appContext ?: return
+        val prefs = ctx.getSharedPreferences(nombrePrefsUsuario(), Context.MODE_PRIVATE)
+        val historialSerializado = historialAnimos.entries.joinToString(";") { "${it.key}:${it.value}" }
+        val ultimaFecha = historialAnimos.keys.maxOrNull()
+
+        prefs.edit()
+            .putInt("dias_racha", diasRacha)
+            .putString("historial_animos", historialSerializado)
+            .apply {
+                if (ultimaFecha != null) {
+                    putString("ultima_fecha_checkin", ultimaFecha)
+                }
+            }
+            .apply()
+    }
+
+    private fun actualizarTira14Dias(hoyIso: String) {
+        val nuevasEtiquetas = generarEtiquetas14Dias(hoyIso)
+        etiquetasDias.clear()
+        etiquetasDias.addAll(nuevasEtiquetas)
+
+        val cal = parsearFechaIso(hoyIso)
+        cal.add(Calendar.DAY_OF_YEAR, -indiceHoy)
+        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+
+        for (i in 0 until 14) {
+            val fechaDia = sdf.format(cal.time)
+            diasCompletados[i] = historialAnimos.containsKey(fechaDia)
+            cal.add(Calendar.DAY_OF_YEAR, 1)
+        }
+    }
 
     private fun extraerNombreDeUsuario(user: com.google.firebase.auth.FirebaseUser?): String {
         val display = user?.displayName?.trim()
@@ -94,18 +205,20 @@ class HomeViewModel : ViewModel() {
     val mensajeLumi: String
         get() = when {
             rachaPerdida && !checkInCompletadoHoy ->
-                "¡No pasa nada, $nombreUsuario! Ayer se nos escapó el registro y la racha volvió a 0, pero hoy es un buen día para empezar de nuevo 💪"
+                "¡No pasa nada, $nombreUsuario! Pasó más de un día sin registro y la racha volvió a 0, pero hoy es un buen momento para volver a empezar 💪"
+            !checkInCompletadoHoy && diasRacha == 0 ->
+                "¡Hola $nombreUsuario! Haz tu registro emocional de hoy para iniciar tu racha en Lumi 🔥"
             !checkInCompletadoHoy ->
                 "¡Hola $nombreUsuario! Tu racha de $diasRacha días te espera. Completa tu registro de hoy para mantener la llama encendida 🔥"
-            animoSeleccionado != null && animoSeleccionado!! <= 2 ->
-                "Gracias por registrar cómo te sientes hoy, $nombreUsuario. Recuerda que si necesitas desahogarte, puedes tocar mi foto arriba para charlar 💚"
+            animoSeleccionado != null && animoSeleccionado!! <= 1 ->
+                "Gracias por contarme cómo te sientes hoy, $nombreUsuario. Recuerda que puedes hacer una pausa de respiración o escribir en tu diario 💚"
             else ->
                 "¡Racha del día completada, $nombreUsuario! Tu emoción de hoy ya quedó registrada ✨"
         }
 
     val consejoDelDia: Pair<String, String>
         get() = when {
-            animoSeleccionado != null && animoSeleccionado!! <= 2 ->
+            animoSeleccionado != null && animoSeleccionado!! <= 1 ->
                 "Inhala en 4 segundos, sostén 3 y exhala en 4. Baja el ritmo un momento." to "Calma tu sistema nervioso al instante."
             animoSeleccionado != null && animoSeleccionado!! >= 4 ->
                 "Aprovecha esta buena energía para escribir 3 cosas por las que te sientas agradecido hoy." to "Refuerza tu bienestar emocional."
@@ -126,7 +239,6 @@ class HomeViewModel : ViewModel() {
         onIniciarCheckIn(animo)
     }
 
-    // Guarda el ánimo elegido si el usuario entró por el botón "Completar racha de hoy"
     fun fijarAnimoTemporal(animo: Int) {
         if (!checkInCompletadoHoy) {
             animoSeleccionado = animo
@@ -134,15 +246,34 @@ class HomeViewModel : ViewModel() {
     }
 
     fun completarRachaHoy() {
+        val hoyIso = obtenerFechaIsoHoy()
+        fechaHoyIso = hoyIso
+        val animoFinal = animoSeleccionado ?: 2
+
         if (!checkInCompletadoHoy) {
             checkInCompletadoHoy = true
             rachaPerdida = false
             diasRacha += 1
+            animoSeleccionado = animoFinal
+            historialAnimos[hoyIso] = animoFinal
             diasCompletados[indiceHoy] = true
-            if (animoSeleccionado == null) {
-                animoSeleccionado = 2 // Neutral si no tocó ninguna carita
+            guardarEnPreferencias()
+        }
+    }
+
+    // Permite registrar/actualizar un día específico (útil también para probar patrones)
+    fun registrarAnimoEnFecha(fechaIso: String, animo: Int) {
+        historialAnimos[fechaIso] = animo.coerceIn(0, 4)
+        if (fechaIso == fechaHoyIso) {
+            animoSeleccionado = animo.coerceIn(0, 4)
+            if (!checkInCompletadoHoy) {
+                checkInCompletadoHoy = true
+                rachaPerdida = false
+                diasRacha += 1
             }
         }
+        actualizarTira14Dias(fechaHoyIso)
+        guardarEnPreferencias()
     }
 
     fun toggleDetalleRacha() {
@@ -150,28 +281,103 @@ class HomeViewModel : ViewModel() {
     }
 
     fun simularNuevoDiaParaDemo(): String {
+        val ctx = appContext
+        val cal = parsearFechaIso(fechaHoyIso)
+        cal.add(Calendar.DAY_OF_YEAR, -1)
+        val ayerIso = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.time)
+        cal.add(Calendar.DAY_OF_YEAR, -1)
+        val antierIso = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.time)
+
         return when {
             checkInCompletadoHoy -> {
+                // Simula que ya pasó a un nuevo día (habilita check-in de hoy)
                 checkInCompletadoHoy = false
                 animoSeleccionado = null
+                historialAnimos.remove(fechaHoyIso)
+                if (!historialAnimos.containsKey(ayerIso)) {
+                    historialAnimos[ayerIso] = 3
+                }
                 diasCompletados[indiceHoy] = false
-                "Demo: Pasó un día (Check-in pendiente)"
+                if (ctx != null) {
+                    ctx.getSharedPreferences(nombrePrefsUsuario(), Context.MODE_PRIVATE)
+                        .edit()
+                        .putString("ultima_fecha_checkin", ayerIso)
+                        .putInt("dias_racha", diasRacha)
+                        .apply()
+                }
+                "Simulación: Nuevo día disponible (racha actual: $diasRacha)"
             }
             !rachaPerdida -> {
+                // Simula que pasaron >24h sin registro -> racha vuelve a 0
                 rachaPerdida = true
                 diasRacha = 0
-                for (i in 0 until 14) diasCompletados[i] = false
-                "Demo: ¡No hiciste check-in! Racha perdida (0 días)"
+                if (ctx != null) {
+                    ctx.getSharedPreferences(nombrePrefsUsuario(), Context.MODE_PRIVATE)
+                        .edit()
+                        .putString("ultima_fecha_checkin", antierIso)
+                        .putInt("dias_racha", 0)
+                        .apply()
+                }
+                "Simulación: Pasaron +24h sin registro → Racha en 0"
             }
             else -> {
                 rachaPerdida = false
-                diasRacha = DatosDePrueba.DIAS_RACHA
-                val previos = diasRacha.coerceIn(0, 8)
-                for (i in 0 until 14) {
-                    diasCompletados[i] = i in (indiceHoy - previos) until indiceHoy
+                diasRacha = 1
+                if (ctx != null) {
+                    ctx.getSharedPreferences(nombrePrefsUsuario(), Context.MODE_PRIVATE)
+                        .edit()
+                        .putString("ultima_fecha_checkin", ayerIso)
+                        .putInt("dias_racha", 1)
+                        .apply()
                 }
-                "Demo: Racha restaurada a $diasRacha días"
+                "Simulación: Listo para iniciar nueva racha hoy"
             }
+        }
+    }
+
+    companion object {
+        fun obtenerFechaIsoHoy(): String {
+            val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+            return sdf.format(Calendar.getInstance().time)
+        }
+
+        fun parsearFechaIso(fechaIso: String): Calendar {
+            val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+            val cal = Calendar.getInstance()
+            cal.time = sdf.parse(fechaIso) ?: Calendar.getInstance().time
+            cal.set(Calendar.HOUR_OF_DAY, 0)
+            cal.set(Calendar.MINUTE, 0)
+            cal.set(Calendar.SECOND, 0)
+            cal.set(Calendar.MILLISECOND, 0)
+            return cal
+        }
+
+        fun calcularDiasEntre(inicioIso: String, finIso: String): Long {
+            val c1 = parsearFechaIso(inicioIso)
+            val c2 = parsearFechaIso(finIso)
+            val diffMillis = c2.timeInMillis - c1.timeInMillis
+            return TimeUnit.MILLISECONDS.toDays(diffMillis)
+        }
+
+        private fun generarEtiquetas14Dias(hoyIso: String): List<String> {
+            val cal = parsearFechaIso(hoyIso)
+            cal.add(Calendar.DAY_OF_YEAR, -8)
+            val lista = mutableListOf<String>()
+            repeat(14) {
+                val letra = when (cal.get(Calendar.DAY_OF_WEEK)) {
+                    Calendar.MONDAY -> "L"
+                    Calendar.TUESDAY -> "M"
+                    Calendar.WEDNESDAY -> "X"
+                    Calendar.THURSDAY -> "J"
+                    Calendar.FRIDAY -> "V"
+                    Calendar.SATURDAY -> "S"
+                    Calendar.SUNDAY -> "D"
+                    else -> "D"
+                }
+                lista.add(letra)
+                cal.add(Calendar.DAY_OF_YEAR, 1)
+            }
+            return lista
         }
     }
 }

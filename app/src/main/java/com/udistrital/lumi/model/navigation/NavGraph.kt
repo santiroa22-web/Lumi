@@ -8,12 +8,17 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -84,11 +89,25 @@ fun LumiApp() {
     val entradaActual by navController.currentBackStackEntryAsState()
     val rutaActual = entradaActual?.destination?.route
 
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+
     val loginViewModel: LoginViewModel = viewModel()
     val homeViewModel: HomeViewModel = viewModel()
     val diarioViewModel: DiarioViewModel = viewModel()
     val perfilViewModel: PerfilViewmodel = viewModel()
     val mascotaViewModel: MascotaViewModel = viewModel()
+
+    // Sincroniza la racha y fecha con el reloj real del teléfono cada vez que la app pasa a primer plano
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                homeViewModel.sincronizarConRelojDispositivo(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     val mostrarBarra = rutaActual in listOf(Rutas.INICIO, Rutas.CALENDARIO, Rutas.MASCOTA)
 
@@ -109,6 +128,7 @@ fun LumiApp() {
             composable(Rutas.LOGIN) {
                 if (loginViewModel.navegarAInicio) {
                     LaunchedEffect(Unit) {
+                        homeViewModel.sincronizarConRelojDispositivo(context)
                         irAInicio(navController)
                         loginViewModel.reiniciarNavegacion()
                     }
@@ -143,6 +163,7 @@ fun LumiApp() {
 
                 if (registerViewModel.navegarAOnboarding) {
                     LaunchedEffect(Unit) {
+                        homeViewModel.sincronizarConRelojDispositivo(context)
                         navController.navigate(Rutas.ONBOARDING) {
                             popUpTo(Rutas.LOGIN)
                         }

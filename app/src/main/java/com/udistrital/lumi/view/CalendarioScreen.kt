@@ -1,5 +1,6 @@
 package com.udistrital.lumi.view
 
+import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -10,398 +11,661 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.TrendingUp
-import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Spa
-import androidx.compose.material.icons.filled.WbSunny
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.SentimentSatisfied
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.udistrital.lumi.model.components.ChipRacha
+import com.udistrital.lumi.model.components.FondoPastelLumi
 import com.udistrital.lumi.model.components.iconoAnimo
-import com.udistrital.lumi.model.theme.*
-import com.udistrital.lumi.viewmodel.CalendarioViewModel
-import com.udistrital.lumi.viewmodel.DiaCalendario
+import com.udistrital.lumi.model.theme.NaranjaRacha
+import com.udistrital.lumi.model.theme.TextoGris
+import com.udistrital.lumi.model.theme.TextoOscuro
+import com.udistrital.lumi.model.theme.VerdeClaro
+import com.udistrital.lumi.model.theme.VerdeLumi
+import com.udistrital.lumi.viewmodel.CalendarioViewmodel
 import com.udistrital.lumi.viewmodel.HomeViewModel
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 
 @Composable
 fun CalendarioScreen(
-    viewModel: CalendarioViewModel = viewModel(),
-    homeViewModel: HomeViewModel = viewModel()
+    homeViewModel: HomeViewModel,
+    viewModel: CalendarioViewmodel = viewModel()
 ) {
-    // Se recompone automáticamente cuando cambia el ánimo o la racha en HomeViewModel
-    val diasDelMes = viewModel.construirDiasDelMes(
-        animoHoyHome = homeViewModel.animoSeleccionado,
-        rachaCompletadaHoy = homeViewModel.checkInCompletadoHoy,
-        diasRachaActual = homeViewModel.diasRacha
-    )
-    val diaSeleccionado = diasDelMes.find { it.numero == viewModel.diaSeleccionadoNumero }
-        ?: diasDelMes.first()
-    val estadisticas = viewModel.calcularEstadisticas(diasDelMes)
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(GrisFondo)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp)
+    // Sincronizar con el reloj real del teléfono al entrar o volver de Ajustes
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                homeViewModel.sincronizarConRelojDispositivo(context)
+                viewModel.sincronizarFechaActual(homeViewModel.fechaHoyIso)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    val analisis = remember(
+        homeViewModel.historialAnimos.toMap(),
+        homeViewModel.diasRacha,
+        homeViewModel.nombreUsuario
     ) {
-        Spacer(modifier = Modifier.height(24.dp))
+        viewModel.analizarRegistros(
+            historial = homeViewModel.historialAnimos,
+            diasRacha = homeViewModel.diasRacha,
+            nombreUsuario = homeViewModel.nombreUsuario
+        )
+    }
 
-        // Encabezado
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text("Tu Mes en Lumi", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = TextoOscuro)
-                Text("Registro emocional mensual", fontSize = 13.sp, color = TextoGris)
-            }
-            Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = VerdeLumi, modifier = Modifier.size(28.dp))
-        }
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        // Selector de Mes con flechas funcionales
-        Surface(
-            shape = RoundedCornerShape(22.dp),
-            color = Color.White,
-            shadowElevation = 1.dp,
-            modifier = Modifier.fillMaxWidth()
+    FondoPastelLumi {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 16.dp)
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+            // Encabezado con fecha real del celular y racha
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
                     Text(
-                        text = viewModel.nombreMesActual,
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = TextoOscuro,
-                        modifier = Modifier.weight(1f)
-                    )
-                    IconButton(
-                        onClick = { viewModel.mesAnterior() },
-                        enabled = viewModel.indiceMes > 0
-                    ) {
-                        Icon(Icons.Default.ChevronLeft, contentDescription = "Mes anterior")
-                    }
-                    IconButton(
-                        onClick = { viewModel.mesSiguiente() },
-                        enabled = viewModel.indiceMes < viewModel.nombresMeses.lastIndex
-                    ) {
-                        Icon(Icons.Default.ChevronRight, contentDescription = "Mes siguiente")
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                // Cabecera días de la semana (L M X J V S D)
-                val encabezados = listOf("L", "M", "X", "J", "V", "S", "D")
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    encabezados.forEach { letra ->
-                        Text(
-                            text = letra,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TextoGris,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                // Cuadrícula completa del mes (celdas vacías iniciales + días del mes en filas de 7)
-                val celdas: List<DiaCalendario?> =
-                    List(viewModel.offsetPrimerDia) { null } + diasDelMes
-                val semanasMes = celdas.chunked(7)
-
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    semanasMes.forEach { fila ->
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            for (col in 0 until 7) {
-                                val dia = fila.getOrNull(col)
-                                if (dia == null) {
-                                    Spacer(modifier = Modifier.weight(1f))
-                                } else {
-                                    CeldaDiaMes(
-                                        dia = dia,
-                                        seleccionado = dia.numero == diaSeleccionado.numero,
-                                        modifier = Modifier.weight(1f),
-                                        onClick = { viewModel.seleccionarDia(dia.numero) }
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Detalle del día seleccionado
-        val colorEstadoDetalle = when (diaSeleccionado.animo) {
-            0, 1 -> RojoSuave
-            in 2..4 -> VerdeLumi
-            else -> TextoGris
-        }
-
-        Surface(shape = RoundedCornerShape(20.dp), color = VerdeClaro, modifier = Modifier.fillMaxWidth()) {
-            Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = if (diaSeleccionado.animo >= 0) iconoAnimo(diaSeleccionado.animo) else Icons.Default.WbSunny,
-                    contentDescription = null,
-                    tint = colorEstadoDetalle,
-                    modifier = Modifier.size(32.dp)
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "${diaSeleccionado.diaSemana.uppercase()} ${diaSeleccionado.numero}" +
-                                if (diaSeleccionado.esHoy) " (HOY)" else "",
-                        fontSize = 13.sp,
+                        text = "Calendario y Reportes",
+                        fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
                         color = TextoOscuro
                     )
                     Text(
-                        text = viewModel.obtenerTextoDetalle(diaSeleccionado),
+                        text = "Hoy: ${formatearFechaBonita(homeViewModel.fechaHoyIso)}",
                         fontSize = 13.sp,
                         color = TextoGris
                     )
                 }
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = Color.White,
-                    border = BorderStroke(1.dp, VerdeSuave)
-                ) {
-                    Text(
-                        text = when {
-                            diaSeleccionado.animo >= 0 -> "Registrado"
-                            diaSeleccionado.esFuturo -> "Próximo"
-                            else -> "Pendiente"
-                        },
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (diaSeleccionado.animo >= 0) VerdeLumi else TextoGris,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                ChipRacha(dias = homeViewModel.diasRacha)
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // TARJETA DEL CALENDARIO MENSUAL REAL
+            Surface(
+                shape = RoundedCornerShape(22.dp),
+                color = Color.White.copy(alpha = 0.95f),
+                shadowElevation = 3.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = { viewModel.mesAnterior() }) {
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Mes anterior", tint = TextoOscuro)
+                        }
+                        Text(
+                            text = viewModel.obtenerTituloMes(),
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextoOscuro
+                        )
+                        IconButton(onClick = { viewModel.mesSiguiente() }) {
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Mes siguiente", tint = TextoOscuro)
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    // Cabecera días de la semana
+                    val diasSemana = listOf("L", "M", "X", "J", "V", "S", "D")
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        diasSemana.forEach { d ->
+                            Text(
+                                text = d,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextoGris,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    // Cuadrícula real del mes
+                    CuadriculaMesReal(
+                        anio = viewModel.anioSeleccionado,
+                        mes = viewModel.mesSeleccionado,
+                        hoyIso = homeViewModel.fechaHoyIso,
+                        fechaSeleccionadaIso = viewModel.fechaSeleccionadaIso,
+                        historial = homeViewModel.historialAnimos,
+                        onDiaClick = { viewModel.seleccionarFecha(it) }
                     )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+                    HorizontalDivider(color = Color(0xFFEDF2F7))
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    // Detalle del día seleccionado + registro rápido para probar patrones
+                    val animoDiaSeleccionado = homeViewModel.historialAnimos[viewModel.fechaSeleccionadaIso]
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = formatearFechaBonita(viewModel.fechaSeleccionadaIso),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextoOscuro
+                            )
+                            Text(
+                                text = "Estado: ${viewModel.etiquetaAnimo(animoDiaSeleccionado)}",
+                                fontSize = 12.sp,
+                                color = if (animoDiaSeleccionado != null) VerdeLumi else TextoGris
+                            )
+                        }
+                        if (animoDiaSeleccionado != null) {
+                            Icon(
+                                imageVector = iconoAnimo(animoDiaSeleccionado),
+                                contentDescription = null,
+                                tint = colorPorAnimo(animoDiaSeleccionado),
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
+                    }
                 }
             }
-        }
 
-        Spacer(modifier = Modifier.height(26.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
-        // Análisis Mensual Funcional
-        Text("Análisis Mensual", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = TextoOscuro)
-        Spacer(modifier = Modifier.height(12.dp))
+            // ----------------------------------------------------------
+            // REPORTE DE ANÁLISIS EMOCIONAL (5 PUNTOS DEL MÓDULO)
+            // ----------------------------------------------------------
+            Text(
+                text = "Reporte de Bienestar y Patrones",
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = TextoOscuro
+            )
+            Spacer(modifier = Modifier.height(10.dp))
 
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = Color.White,
-            shadowElevation = 1.dp,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.padding(20.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Progreso Emocional", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextoOscuro)
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Icon(Icons.Outlined.Info, contentDescription = null, tint = TextoGris, modifier = Modifier.size(16.dp))
+            // 1. ANALIZAR REGISTROS DEL USUARIO
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = Color.White.copy(alpha = 0.95f),
+                shadowElevation = 2.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = "1. Análisis de registros",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextoOscuro
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        CajaMetricaReporte(
+                            titulo = "Registros",
+                            valor = "${analisis.totalRegistros}",
+                            modifier = Modifier.weight(1f)
+                        )
+                        CajaMetricaReporte(
+                            titulo = "Bienestar",
+                            valor = "${((analisis.promedioNumerico / 4f) * 100f).toInt()}%",
+                            modifier = Modifier.weight(1f)
+                        )
+                        CajaMetricaReporte(
+                            titulo = "Predomina",
+                            valor = analisis.estadoPredominante,
+                            modifier = Modifier.weight(1.2f)
+                        )
                     }
-                    Surface(shape = RoundedCornerShape(50), color = VerdeLumi) {
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    // Distribución por estado emocional
+                    val maxConteo = (analisis.conteoPorEstado.maxOfOrNull { it.second } ?: 1).coerceAtLeast(1)
+                    analisis.conteoPorEstado.forEach { (etiqueta, cantidad) ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = etiqueta,
+                                fontSize = 12.sp,
+                                color = TextoOscuro,
+                                modifier = Modifier.width(62.dp)
+                            )
+                            LinearProgressIndicator(
+                                progress = { cantidad.toFloat() / maxConteo },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(7.dp)
+                                    .clip(CircleShape),
+                                color = VerdeLumi,
+                                trackColor = Color(0xFFEDF2F7)
+                            )
+                            Text(
+                                text = "$cantidad",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextoGris,
+                                textAlign = TextAlign.End,
+                                modifier = Modifier.width(26.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // 2. IDENTIFICAR CAMBIOS EN LOS REGISTROS
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = Color.White.copy(alpha = 0.95f),
+                shadowElevation = 2.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    val colorTendencia = when (analisis.tendenciaPositiva) {
+                        true -> VerdeLumi
+                        false -> NaranjaRacha
+                        null -> Color(0xFF6B7AE8)
+                    }
+                    val iconoTendencia = when (analisis.tendenciaPositiva) {
+                        true -> Icons.Outlined.TrendingUp
+                        false -> Icons.Outlined.TrendingDown
+                        null -> Icons.Outlined.TrendingFlat
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colorTendencia.copy(alpha = 0.15f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(iconoTendencia, contentDescription = null, tint = colorTendencia)
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = estadisticas.etiquetaBalance,
-                            color = Color.White,
-                            fontSize = 11.sp,
+                            text = "2. Cambios detectados: ${analisis.tituloCambio}",
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            color = TextoOscuro
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = analisis.detalleCambio,
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp,
+                            color = TextoGris
                         )
                     }
                 }
-                Text(
-                    text = "Basado en ${estadisticas.totalRegistrados} registros de ${viewModel.nombreMesActual}.",
-                    fontSize = 13.sp,
-                    color = TextoGris
-                )
+            }
 
-                Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
-                // Gráfica de barras funcional con la frecuencia de cada estado de ánimo (0 a 4)
-                val maxConteo = (estadisticas.conteoPorAnimo.maxOrNull() ?: 1).coerceAtLeast(1)
+            // 3. IDENTIFICAR POSIBLES PATRONES
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = Color.White.copy(alpha = 0.95f),
+                shadowElevation = 2.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Outlined.Psychology,
+                            contentDescription = null,
+                            tint = Color(0xFF6B7AE8),
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "3. Posibles patrones identificados",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextoOscuro
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    analisis.patronesDetectados.forEach { patron ->
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color(0xFFF5F7FF),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 8.dp)
+                        ) {
+                            Text(
+                                text = patron,
+                                fontSize = 13.sp,
+                                lineHeight = 18.sp,
+                                color = TextoOscuro,
+                                modifier = Modifier.padding(12.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // 4. RESUMEN DE EVOLUCIÓN
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = Color.White.copy(alpha = 0.95f),
+                shadowElevation = 2.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = "4. Resumen de evolución",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextoOscuro
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = analisis.resumenEvolucion,
+                        fontSize = 13.sp,
+                        lineHeight = 19.sp,
+                        color = TextoGris
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // 5. RECOMENDACIONES DE APOYO
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = VerdeClaro.copy(alpha = 0.65f),
+                border = BorderStroke(1.dp, VerdeLumi.copy(alpha = 0.25f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = "5. Recomendaciones de apoyo",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextoOscuro
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    analisis.recomendaciones.forEach { rec ->
+                        Row(
+                            modifier = Modifier.padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.CheckCircle,
+                                contentDescription = null,
+                                tint = VerdeLumi,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = rec,
+                                fontSize = 13.sp,
+                                lineHeight = 18.sp,
+                                color = TextoOscuro,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(18.dp))
+
+            // BOTONES DE DESCARGA PDF Y ENVÍO POR CORREO
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Button(
+                    onClick = {
+                        viewModel.generarYGuardarPdf(
+                            context = context,
+                            nombreUsuario = homeViewModel.nombreUsuario,
+                            diasRacha = homeViewModel.diasRacha,
+                            analisis = analisis
+                        )
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = VerdeLumi),
+                    shape = RoundedCornerShape(50),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(50.dp)
+                ) {
+                    Icon(Icons.Outlined.PictureAsPdf, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Descargar PDF", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                }
+
+                OutlinedButton(
+                    onClick = {
+                        viewModel.enviarReportePorCorreo(
+                            context = context,
+                            nombreUsuario = homeViewModel.nombreUsuario,
+                            diasRacha = homeViewModel.diasRacha,
+                            analisis = analisis
+                        )
+                    },
+                    border = BorderStroke(1.5.dp, VerdeLumi),
+                    shape = RoundedCornerShape(50),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(50.dp)
+                ) {
+                    Icon(Icons.Outlined.Email, contentDescription = null, tint = VerdeLumi, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Enviar correo", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = VerdeLumi)
+                }
+            }
+
+            // Confirmación de descarga + botón para abrir el PDF
+            viewModel.mensajeArchivo?.let { msg ->
+                Spacer(modifier = Modifier.height(10.dp))
                 Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = VerdeClaro,
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color.White.copy(alpha = 0.95f),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.Bottom
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        for (nivel in 0..4) {
-                            val cantidad = estadisticas.conteoPorAnimo[nivel]
-                            val alturaBarra = (12 + (cantidad.toFloat() / maxConteo) * 64).dp
-                            val colorBarra = if (nivel <= 1) RojoSuave else VerdeLumi
-
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(
-                                    text = "$cantidad",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = TextoOscuro
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Box(
-                                    modifier = Modifier
-                                        .width(22.dp)
-                                        .height(alturaBarra)
-                                        .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
-                                        .background(if (cantidad > 0) colorBarra else colorBarra.copy(alpha = 0.25f))
-                                )
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Icon(
-                                    imageVector = iconoAnimo(nivel),
-                                    contentDescription = null,
-                                    tint = colorBarra,
-                                    modifier = Modifier.size(20.dp)
-                                )
+                        Text(
+                            text = msg,
+                            fontSize = 12.sp,
+                            color = TextoOscuro,
+                            modifier = Modifier.weight(1f)
+                        )
+                        viewModel.ultimoPdfUri?.let { uri ->
+                            TextButton(onClick = {
+                                val verIntent = Intent(Intent.ACTION_VIEW).apply {
+                                    setDataAndType(uri, "application/pdf")
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                                try {
+                                    context.startActivity(verIntent)
+                                } catch (_: Exception) {
+                                }
+                            }) {
+                                Text("Abrir", color = VerdeLumi, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
                 }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // 4 Tarjetas de estadísticas calculadas en tiempo real
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    MiniEstadistica("Promedio", estadisticas.promedioTexto, Icons.Outlined.SentimentSatisfied, Modifier.weight(1f))
-                    MiniEstadistica("Racha actual", "${homeViewModel.diasRacha} días", Icons.Default.Bolt, Modifier.weight(1f))
-                }
-                Spacer(modifier = Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    MiniEstadistica("Frecuente", estadisticas.emocionDominante, Icons.Default.Spa, Modifier.weight(1f))
-                    MiniEstadistica("Constancia", estadisticas.porcentajeConstancia, Icons.AutoMirrored.Filled.TrendingUp, Modifier.weight(1f))
-                }
             }
+
+            Spacer(modifier = Modifier.height(32.dp))
         }
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Text(
-            "\"Cada pequeño paso cuenta para tu paz mental. Lo estás haciendo muy bien.\"",
-            fontSize = 13.sp,
-            fontStyle = FontStyle.Italic,
-            color = TextoGris,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
     }
 }
 
 @Composable
-fun CeldaDiaMes(
-    dia: DiaCalendario,
-    seleccionado: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
+private fun CuadriculaMesReal(
+    anio: Int,
+    mes: Int,
+    hoyIso: String,
+    fechaSeleccionadaIso: String,
+    historial: Map<String, Int>,
+    onDiaClick: (String) -> Unit
 ) {
-    val colorCarita = when {
-        seleccionado -> Color.White
-        dia.animo in 0..1 -> RojoSuave
-        dia.animo in 2..4 -> VerdeLumi
-        else -> TextoGris.copy(alpha = 0.35f)
+    val cal = Calendar.getInstance().apply {
+        set(Calendar.YEAR, anio)
+        set(Calendar.MONTH, mes)
+        set(Calendar.DAY_OF_MONTH, 1)
     }
 
+    val diasEnMes = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
+    // Convertir DAY_OF_WEEK (Domingo=1..Sábado=7) a offset Lunes=0..Domingo=6
+    val primerDiaSemana = when (cal.get(Calendar.DAY_OF_WEEK)) {
+        Calendar.MONDAY -> 0
+        Calendar.TUESDAY -> 1
+        Calendar.WEDNESDAY -> 2
+        Calendar.THURSDAY -> 3
+        Calendar.FRIDAY -> 4
+        Calendar.SATURDAY -> 5
+        Calendar.SUNDAY -> 6
+        else -> 0
+    }
+
+    val celdas = mutableListOf<Int?>()
+    repeat(primerDiaSemana) { celdas.add(null) }
+    for (dia in 1..diasEnMes) { celdas.add(dia) }
+    while (celdas.size % 7 != 0) { celdas.add(null) }
+
+    val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        celdas.chunked(7).forEach { semana ->
+            Row(modifier = Modifier.fillMaxWidth()) {
+                semana.forEach { dia ->
+                    if (dia == null) {
+                        Box(modifier = Modifier.weight(1f).height(40.dp))
+                    } else {
+                        cal.set(Calendar.DAY_OF_MONTH, dia)
+                        val fechaIso = sdf.format(cal.time)
+                        val animo = historial[fechaIso]
+                        val esHoy = fechaIso == hoyIso
+                        val esSeleccionado = fechaIso == fechaSeleccionadaIso
+
+                        val fondoDia = when {
+                            animo != null -> colorPorAnimo(animo).copy(alpha = 0.22f)
+                            esHoy -> VerdeClaro
+                            else -> Color.Transparent
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(40.dp)
+                                .padding(2.dp)
+                                .clip(CircleShape)
+                                .background(fondoDia)
+                                .border(
+                                    width = if (esSeleccionado || esHoy) 1.5.dp else 0.dp,
+                                    color = if (esSeleccionado) VerdeLumi else if (esHoy) NaranjaRacha else Color.Transparent,
+                                    shape = CircleShape
+                                )
+                                .clickable { onDiaClick(fechaIso) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "$dia",
+                                fontSize = 13.sp,
+                                fontWeight = if (esHoy || animo != null) FontWeight.Bold else FontWeight.Normal,
+                                color = TextoOscuro
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CajaMetricaReporte(
+    titulo: String,
+    valor: String,
+    modifier: Modifier = Modifier
+) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = when {
-            seleccionado -> VerdeLumi
-            dia.esHoy -> VerdeSuave.copy(alpha = 0.55f)
-            else -> GrisFondo
-        },
+        shape = RoundedCornerShape(14.dp),
+        color = Color(0xFFF6F9F8),
         modifier = modifier
-            .then(
-                if (dia.esHoy && !seleccionado) Modifier.border(1.5.dp, VerdeLumi, RoundedCornerShape(12.dp))
-                else Modifier
-            )
-            .clickable { onClick() }
     ) {
         Column(
-            modifier = Modifier.padding(vertical = 6.dp),
+            modifier = Modifier.padding(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "${dia.numero}",
-                fontSize = 11.sp,
-                fontWeight = if (dia.esHoy || seleccionado) FontWeight.Bold else FontWeight.Medium,
-                color = when {
-                    seleccionado -> Color.White
-                    dia.esFuturo -> TextoGris.copy(alpha = 0.5f)
-                    else -> TextoOscuro
-                }
+                text = valor,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                color = VerdeLumi,
+                maxLines = 1
             )
-            Spacer(modifier = Modifier.height(3.dp))
-            if (dia.animo >= 0) {
-                Icon(
-                    imageVector = iconoAnimo(dia.animo),
-                    contentDescription = null,
-                    tint = colorCarita,
-                    modifier = Modifier.size(18.dp)
-                )
-            } else {
-                // Punto sutil para días sin registro o futuros
-                Box(
-                    modifier = Modifier.size(18.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(5.dp)
-                            .clip(CircleShape)
-                            .background(if (seleccionado) Color.White.copy(alpha = 0.6f) else TextoGris.copy(alpha = 0.3f))
-                    )
-                }
-            }
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = titulo,
+                fontSize = 11.sp,
+                color = TextoGris
+            )
         }
     }
 }
 
-@Composable
-fun MiniEstadistica(titulo: String, valor: String, icono: ImageVector, modifier: Modifier = Modifier) {
-    Surface(shape = RoundedCornerShape(16.dp), color = GrisFondo, modifier = modifier) {
-        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(icono, contentDescription = null, tint = VerdeLumi, modifier = Modifier.size(22.dp))
-            Spacer(modifier = Modifier.width(8.dp))
-            Column {
-                Text(titulo, fontSize = 11.sp, color = TextoGris)
-                Text(valor, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = TextoOscuro)
-            }
-        }
-    }
+private fun colorPorAnimo(animo: Int): Color = when (animo) {
+    0 -> Color(0xFFEB6E60) // Mal / Triste
+    1 -> Color(0xFFF4A261) // Bajo
+    2 -> Color(0xFF8D99AE) // Neutral
+    3 -> VerdeLumi         // Bien
+    4 -> Color(0xFF2EC4B6) // Genial
+    else -> Color.Transparent
+}
+
+private fun formatearFechaBonita(fechaIso: String): String {
+    val cal = HomeViewModel.parsearFechaIso(fechaIso)
+    val meses = listOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
+    return "${cal.get(Calendar.DAY_OF_MONTH)} ${meses[cal.get(Calendar.MONTH)]} ${cal.get(Calendar.YEAR)}"
 }
