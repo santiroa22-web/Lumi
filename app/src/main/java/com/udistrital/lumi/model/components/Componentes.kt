@@ -165,7 +165,7 @@ fun ChipRacha(dias: Int) {
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(4.dp))
-            Text("\$dias días", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = VerdeLumi)
+            Text("$dias días", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = VerdeLumi)
         }
     }
 }
@@ -244,8 +244,8 @@ fun EncabezadoCheckIn(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text("PASO $paso DE$totalPasos", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = VerdeLumi)
-            Text("\${paso * 100 / totalPasos}%", fontSize = 12.sp, color = TextoGris)
+            Text("PASO $paso DE $totalPasos", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = VerdeLumi)
+            Text("${paso * 100 / totalPasos}%", fontSize = 12.sp, color = TextoGris)
         }
         Spacer(modifier = Modifier.height(6.dp))
         LinearProgressIndicator(
@@ -278,7 +278,7 @@ fun BarraEstadistica(
             }
             Spacer(modifier = Modifier.width(10.dp))
             Text(nombre, fontSize = 14.sp, color = TextoOscuro, modifier = Modifier.weight(1f))
-            Text("\$valor%", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = TextoOscuro)
+            Text("$valor%", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = TextoOscuro)
         }
         Spacer(modifier = Modifier.height(8.dp))
         LinearProgressIndicator(

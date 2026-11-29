@@ -44,6 +44,7 @@ import com.udistrital.lumi.view.VinculosScreen
 import com.udistrital.lumi.viewmodel.DiarioViewModel
 import com.udistrital.lumi.viewmodel.HomeViewModel
 import com.udistrital.lumi.viewmodel.LoginViewModel
+import com.udistrital.lumi.viewmodel.MascotaViewModel
 import com.udistrital.lumi.viewmodel.PerfilViewmodel
 import com.udistrital.lumi.viewmodel.RecuperacionViewModel
 import com.udistrital.lumi.viewmodel.RegisterViewModel
@@ -87,6 +88,7 @@ fun LumiApp() {
     val homeViewModel: HomeViewModel = viewModel()
     val diarioViewModel: DiarioViewModel = viewModel()
     val perfilViewModel: PerfilViewmodel = viewModel()
+    val mascotaViewModel: MascotaViewModel = viewModel()
 
     val mostrarBarra = rutaActual in listOf(Rutas.INICIO, Rutas.CALENDARIO, Rutas.MASCOTA)
 
@@ -190,7 +192,12 @@ fun LumiApp() {
                 CalendarioScreen(homeViewModel = homeViewModel)
             }
             composable(Rutas.MASCOTA) {
-                MascotaScreen(onHablarClick = { navController.navigate(Rutas.CHAT) })
+                MascotaScreen(
+                    onHablarClick = { navController.navigate(Rutas.CHAT) },
+                    onCompletarRachaClick = { navController.navigate(Rutas.CHECKIN_ANIMO) },
+                    homeViewModel = homeViewModel,
+                    viewModel = mascotaViewModel
+                )
             }
             composable(Rutas.CHAT) {
                 ChatScreen(onBackClick = { navController.popBackStack() })
