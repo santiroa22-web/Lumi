@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "537623252767",
-    "project_id": "lumi-d102b",
-    "storage_bucket": "lumi-d102b.firebasestorage.app"
+    "project_number": "247630177198",
+    "project_id": "lumi-13ba5",
+    "storage_bucket": "lumi-13ba5.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:537623252767:android:9cc32082d789f1b4276a2a",
+        "mobilesdk_app_id": "1:247630177198:android:b603d74c68178637fb1e3f",
         "android_client_info": {
           "package_name": "com.udistrital.lumi"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyByjrMbhhi-g0BdWEt9rlo4kTrKy-YjYyQ"
+          "current_key": "AIzaSyCAtKzDOncHR1C8ml-Lrp7wyZ1c_-vu0w8"
         }
       ],
       "services": {

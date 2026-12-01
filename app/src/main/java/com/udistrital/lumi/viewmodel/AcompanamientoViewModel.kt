@@ -7,13 +7,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import android.net.Uri
+import androidx.lifecycle.viewModelScope
 import com.udistrital.lumi.R
+import com.udistrital.lumi.model.AcompanamientoFirestore
 import com.udistrital.lumi.model.AcompanamientoRepository
 import com.udistrital.lumi.model.AutorizacionHistorial
 import com.udistrital.lumi.model.ExportadorConversacion
 import com.udistrital.lumi.model.SesionConversacion
 import com.udistrital.lumi.model.SolicitudAcompanamiento
 import com.udistrital.lumi.model.notificaciones.NotificacionesLumi
+import kotlinx.coroutines.launch
 import java.util.UUID
 
 class AcompanamientoViewModel(application: Application) : AndroidViewModel(application) {
@@ -52,6 +55,16 @@ class AcompanamientoViewModel(application: Application) : AndroidViewModel(appli
         autorizacion = repositorio.obtenerAutorizacion()
         compartirConversaciones = autorizacion.incluyeConversaciones
         compartirCheckIns = autorizacion.incluyeCheckIns
+        // Refresca desde Firestore en segundo plano; si hay datos más recientes, actualiza.
+        viewModelScope.launch {
+            val remota = AcompanamientoFirestore.obtenerAutorizacion()
+            if (remota != null) {
+                autorizacion = remota
+                compartirConversaciones = remota.incluyeConversaciones
+                compartirCheckIns = remota.incluyeCheckIns
+                repositorio.guardarAutorizacion(remota)
+            }
+        }
     }
 
     fun onCompartirConversacionesChange(valor: Boolean) { compartirConversaciones = valor }
@@ -70,6 +83,8 @@ class AcompanamientoViewModel(application: Application) : AndroidViewModel(appli
             fechaActualizacion = System.currentTimeMillis()
         )
         repositorio.guardarAutorizacion(autorizacion)
+        // Sincroniza con Firestore (silencioso: si falla, el guardado local ya sirvió)
+        viewModelScope.launch { AcompanamientoFirestore.guardarAutorizacion(autorizacion) }
         NotificacionesLumi.autorizacionActualizada(getApplication<Application>(), autorizado = true)
     }
 
@@ -80,6 +95,7 @@ class AcompanamientoViewModel(application: Application) : AndroidViewModel(appli
             fechaActualizacion = System.currentTimeMillis()
         )
         repositorio.guardarAutorizacion(autorizacion)
+        viewModelScope.launch { AcompanamientoFirestore.guardarAutorizacion(autorizacion) }
         NotificacionesLumi.autorizacionActualizada(getApplication<Application>(), autorizado = false)
     }
 
@@ -122,6 +138,8 @@ class AcompanamientoViewModel(application: Application) : AndroidViewModel(appli
         )
         repositorio.guardarSolicitud(solicitud)
         solicitudEnviada = solicitud
+        // Sube la solicitud a Firestore en paralelo (no bloquea la UI).
+        viewModelScope.launch { AcompanamientoFirestore.guardarSolicitud(solicitud) }
         NotificacionesLumi.solicitudEnviada(
             getApplication<Application>(),
             TextosDominio.texto(getApplication<Application>(), solicitud.modalidad).lowercase()
@@ -168,6 +186,14 @@ class AcompanamientoViewModel(application: Application) : AndroidViewModel(appli
         sesiones = repositorio.obtenerSesiones()
         solicitudes = repositorio.obtenerSolicitudes()
         cargarAutorizacion()
+        // Trae las solicitudes más recientes desde Firestore (fuente de verdad en la nube).
+        viewModelScope.launch {
+            val remotas = AcompanamientoFirestore.obtenerSolicitudes()
+            if (remotas.isNotEmpty()) {
+                solicitudes = remotas
+                remotas.forEach { repositorio.guardarSolicitud(it) }
+            }
+        }
     }
 
     fun obtenerSesion(id: String): SesionConversacion? =
