@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
+import com.udistrital.lumi.R
 import com.udistrital.lumi.model.AcompanamientoRepository
 import com.udistrital.lumi.model.AutorizacionHistorial
 import com.udistrital.lumi.model.SesionConversacion
@@ -104,7 +105,7 @@ class AcompanamientoViewModel(application: Application) : AndroidViewModel(appli
 
     fun enviarSolicitud() {
         if (!formularioValido) {
-            mensajeError = "Elige el motivo, la modalidad y la franja horaria."
+            mensajeError = getApplication<Application>().getString(R.string.acomp_error_campos)
             return
         }
         val solicitud = SolicitudAcompanamiento(

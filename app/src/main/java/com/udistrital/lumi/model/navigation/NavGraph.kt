@@ -203,7 +203,7 @@ fun LumiApp() {
                                 println("¡Registro de usuario exitoso en Firebase!")
                             },
                             onError = { mensajeError ->
-                                println("Error en registro: \$mensajeError")
+                                println("Error en registro: $mensajeError")
                             }
                         )
                     }

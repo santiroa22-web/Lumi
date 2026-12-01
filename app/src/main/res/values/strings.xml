@@ -394,6 +394,7 @@
     <string name="chat_iniciar">Iniciar conversación</string>
     <string name="chat_finalizada">Conversación finalizada y guardada</string>
     <string name="resumen_conversacion">%1$s · %2$d min</string>
+    <string name="acomp_error_campos">Elige el motivo, la modalidad y la franja horaria.</string>
     <string name="acomp_solicitar_titulo">Solicitar acompañamiento psicológico</string>
     <string name="acomp_solicitar_sub">Cuéntanos un poco y un psicólogo se pondrá en contacto contigo.</string>
     <string name="acomp_que_trabajar">¿Qué te gustaría trabajar?</string>

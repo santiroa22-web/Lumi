@@ -393,6 +393,7 @@
     <string name="chat_iniciar">Start conversation</string>
     <string name="chat_finalizada">Conversation ended and saved</string>
     <string name="resumen_conversacion">%1$s · %2$d min</string>
+    <string name="acomp_error_campos">Choose a reason, a mode and a time slot.</string>
     <string name="acomp_solicitar_titulo">Request psychological support</string>
     <string name="acomp_solicitar_sub">Tell us a little and a psychologist will contact you.</string>
     <string name="acomp_que_trabajar">What would you like to work on?</string>
