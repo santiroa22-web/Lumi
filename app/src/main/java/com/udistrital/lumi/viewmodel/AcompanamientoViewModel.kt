@@ -6,9 +6,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
+import android.net.Uri
 import com.udistrital.lumi.R
 import com.udistrital.lumi.model.AcompanamientoRepository
 import com.udistrital.lumi.model.AutorizacionHistorial
+import com.udistrital.lumi.model.ExportadorConversacion
 import com.udistrital.lumi.model.SesionConversacion
 import com.udistrital.lumi.model.SolicitudAcompanamiento
 import com.udistrital.lumi.model.notificaciones.NotificacionesLumi
@@ -141,6 +143,36 @@ class AcompanamientoViewModel(application: Application) : AndroidViewModel(appli
 
     fun obtenerSesion(id: String): SesionConversacion? =
         sesiones.firstOrNull { it.id == id } ?: repositorio.obtenerSesion(id)
+
+    // ---------- Exportar una conversación como PDF ----------
+
+    /** Resultado de la última exportación, para mostrar feedback en la UI. */
+    var ultimoExportUri by mutableStateOf<Uri?>(null)
+        private set
+    var mensajeExport by mutableStateOf<String?>(null)
+        private set
+
+    /**
+     * Genera un PDF con la conversación completa y lo guarda en Descargas.
+     * Devuelve la [Uri] del archivo (o null si falló).
+     */
+    fun exportarSesion(sesion: SesionConversacion, nombreUsuario: String): Uri? {
+        val app = getApplication<Application>()
+        val uri = ExportadorConversacion.exportar(app, sesion, nombreUsuario)
+        if (uri != null) {
+            ultimoExportUri = uri
+            mensajeExport = app.getString(R.string.hist_export_ok)
+            NotificacionesLumi.conversacionExportada(app)
+        } else {
+            ultimoExportUri = null
+            mensajeExport = app.getString(R.string.hist_export_error)
+        }
+        return uri
+    }
+
+    fun limpiarMensajeExport() {
+        mensajeExport = null
+    }
 
     // Va al final para que todas las propiedades de estado ya estén inicializadas
     init {

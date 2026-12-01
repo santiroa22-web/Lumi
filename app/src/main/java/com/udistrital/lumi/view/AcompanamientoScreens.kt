@@ -4,6 +4,7 @@ import com.udistrital.lumi.model.TextosDominio
 import androidx.compose.ui.res.pluralStringResource
 import com.udistrital.lumi.R
 import androidx.compose.ui.res.stringResource
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -16,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
@@ -28,16 +30,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import com.udistrital.lumi.model.AutorizacionHistorial
 import com.udistrital.lumi.model.EstadoSolicitud
 import com.udistrital.lumi.model.OpcionesAcompanamiento
@@ -686,46 +691,117 @@ private fun EstadoVacio(texto: String, accion: String, onAccion: () -> Unit) {
 fun DetalleConversacionScreen(
     viewModel: AcompanamientoViewModel,
     sesionId: String,
+    nombreUsuario: String,
     onBack: () -> Unit
 ) {
     val sesion = remember(sesionId) { viewModel.obtenerSesion(sesionId) }
+    val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val mensajeExport = viewModel.mensajeExport
+    val uriExport = viewModel.ultimoExportUri
+    val textoAbrir = stringResource(R.string.hist_abrir)
+
+    LaunchedEffect(mensajeExport, uriExport) {
+        val msg = mensajeExport ?: return@LaunchedEffect
+        val accion = if (uriExport != null) textoAbrir else null
+        val resultado = snackbarHostState.showSnackbar(
+            message = msg,
+            actionLabel = accion,
+            duration = SnackbarDuration.Short
+        )
+        if (resultado == SnackbarResult.ActionPerformed && uriExport != null) {
+            runCatching {
+                val intent = Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(uriExport, "application/pdf")
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION
+                }
+                context.startActivity(intent)
+            }
+        }
+        viewModel.limpiarMensajeExport()
+    }
 
     FondoPastelLumi {
-        Column(modifier = Modifier.fillMaxSize()) {
-            Column(modifier = Modifier.padding(horizontal = 24.dp)) {
-                EncabezadoVolver(onVolver = onBack)
-                Text(stringResource(R.string.hist_conversacion_titulo), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = TextoOscuro)
-                if (sesion != null) {
-                    Text(
-                        stringResource(
-                            R.string.hist_rango,
-                            formatearFechaHora(sesion.fechaInicio),
-                            sesion.fechaFin?.let { formatearFechaHora(it) } ?: stringResource(R.string.hist_en_curso)
-                        ),
-                        fontSize = 12.sp,
-                        color = TextoGris,
-                        modifier = Modifier.padding(top = 2.dp, bottom = 8.dp)
-                    )
-                }
-            }
-
-            if (sesion == null) {
-                Text(
-                    stringResource(R.string.hist_no_encontrada),
-                    color = TextoGris,
-                    modifier = Modifier.padding(24.dp)
-                )
-                return@Column
-            }
-
-            LazyColumn(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+        Scaffold(
+            containerColor = Color.Transparent,
+            snackbarHost = { SnackbarHost(snackbarHostState) }
+        ) { padding ->
+            Column(modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
             ) {
-                items(sesion.mensajes) { mensaje -> BurbujaMensaje(mensaje) }
+                Column(modifier = Modifier.padding(horizontal = 24.dp)) {
+                    EncabezadoVolver(onVolver = onBack)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                stringResource(R.string.hist_conversacion_titulo),
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextoOscuro
+                            )
+                            if (sesion != null) {
+                                Text(
+                                    stringResource(
+                                        R.string.hist_rango,
+                                        formatearFechaHora(sesion.fechaInicio),
+                                        sesion.fechaFin?.let { formatearFechaHora(it) }
+                                            ?: stringResource(R.string.hist_en_curso)
+                                    ),
+                                    fontSize = 12.sp,
+                                    color = TextoGris,
+                                    modifier = Modifier.padding(top = 2.dp, bottom = 8.dp)
+                                )
+                            }
+                        }
+                        if (sesion != null && sesion.mensajes.isNotEmpty()) {
+                            FilledTonalButton(
+                                onClick = {
+                                    scope.launch {
+                                        viewModel.exportarSesion(sesion, nombreUsuario)
+                                    }
+                                },
+                                colors = ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = VerdeClaro,
+                                    contentColor = VerdeLumi
+                                ),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                            ) {
+                                Icon(
+                                    Icons.Outlined.FileDownload,
+                                    contentDescription = stringResource(R.string.hist_descargar_pdf),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    stringResource(R.string.hist_descargar_pdf),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (sesion == null) {
+                    Text(
+                        stringResource(R.string.hist_no_encontrada),
+                        color = TextoGris,
+                        modifier = Modifier.padding(24.dp)
+                    )
+                    return@Column
+                }
+
+                LazyColumn(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(sesion.mensajes) { mensaje -> BurbujaMensaje(mensaje) }
+                }
             }
         }
     }

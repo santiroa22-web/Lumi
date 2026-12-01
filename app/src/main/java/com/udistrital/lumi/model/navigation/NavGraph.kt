@@ -365,6 +365,7 @@ fun LumiApp() {
                 DetalleConversacionScreen(
                     viewModel = acompanamientoViewModel,
                     sesionId = entrada.arguments?.getString("sesionId").orEmpty(),
+                    nombreUsuario = homeViewModel.nombreUsuario,
                     onBack = { navController.popBackStack() }
                 )
             }

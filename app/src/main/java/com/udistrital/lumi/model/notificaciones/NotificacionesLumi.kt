@@ -108,4 +108,10 @@ object NotificacionesLumi {
         context.getString(R.string.notif_racha_titulo),
         context.resources.getQuantityString(R.plurals.notif_racha_texto, dias, dias)
     )
+
+    fun conversacionExportada(context: Context) = mostrar(
+        context, ID_CONVERSACION,
+        context.getString(R.string.notif_exportada_titulo),
+        context.getString(R.string.notif_exportada_texto)
+    )
 }

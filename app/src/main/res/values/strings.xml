@@ -448,6 +448,17 @@
     <string name="hist_no_compartido">Historial no compartido</string>
     <string name="hist_conversacion_titulo">Conversación con Lumi</string>
     <string name="hist_rango">%1$s – %2$s</string>
+    <string name="hist_descargar_pdf">Descargar PDF</string>
+    <string name="hist_abrir">Abrir</string>
+    <string name="hist_export_ok">PDF guardado en Descargas</string>
+    <string name="hist_export_error">No se pudo guardar el PDF</string>
+    <string name="pdf_conv_titulo">Conversación con Lumi — %1$s</string>
+    <string name="pdf_conv_meta">Usuario: %1$s   ·   Mensajes enviados: %2$d</string>
+    <string name="pdf_conv_lumi">Lumi · %1$s</string>
+    <string name="pdf_conv_tu">Tú · %1$s</string>
+    <string name="pdf_conv_archivo">lumi_conversacion_%1$s.pdf</string>
+    <string name="notif_exportada_titulo">Conversación exportada</string>
+    <string name="notif_exportada_texto">Tu conversación con Lumi se guardó como PDF en Descargas.</string>
     <string name="hist_en_curso">en curso</string>
     <string name="hist_no_encontrada">No encontramos esta conversación.</string>
     <string name="estado_pendiente">Pendiente</string>
