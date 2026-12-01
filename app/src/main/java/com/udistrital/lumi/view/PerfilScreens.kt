@@ -1,5 +1,8 @@
 package com.udistrital.lumi.view
 
+import com.udistrital.lumi.model.TextosDominio
+import com.udistrital.lumi.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -67,7 +70,7 @@ fun PerfilScreen(
             EncabezadoVolver(onVolver = onBack)
 
             Text(
-                text = "Mi Perfil",
+                text = stringResource(R.string.perfil_titulo),
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
                 color = TextoOscuro
@@ -112,7 +115,7 @@ fun PerfilScreen(
                 color = TextoOscuro
             )
             Text(
-                text = viewModel.rolUsuario,
+                text = viewModel.rolUsuario.resolver(),
                 fontSize = 13.sp,
                 color = TextoGris,
                 modifier = Modifier.padding(top = 4.dp)
@@ -121,7 +124,7 @@ fun PerfilScreen(
             Spacer(modifier = Modifier.height(28.dp))
 
             TarjetaOpcionPerfil(
-                titulo = "Cambiar Correo",
+                titulo = stringResource(R.string.perfil_cambiar_correo),
                 icono = Icons.Outlined.MarkEmailRead,
                 fondoIcono = VerdeClaro,
                 tintIcono = VerdeLumi,
@@ -131,7 +134,7 @@ fun PerfilScreen(
             Spacer(modifier = Modifier.height(14.dp))
 
             TarjetaOpcionPerfil(
-                titulo = "Metas de Bienestar",
+                titulo = stringResource(R.string.perfil_metas),
                 icono = Icons.Outlined.StarBorder,
                 fondoIcono = VerdeClaro,
                 tintIcono = VerdeLumi,
@@ -141,7 +144,7 @@ fun PerfilScreen(
             Spacer(modifier = Modifier.height(14.dp))
 
             TarjetaOpcionPerfil(
-                titulo = "Acompañamiento psicológico",
+                titulo = stringResource(R.string.perfil_acompanamiento),
                 icono = Icons.Outlined.Psychology,
                 fondoIcono = VerdeClaro,
                 tintIcono = VerdeLumi,
@@ -151,7 +154,7 @@ fun PerfilScreen(
             Spacer(modifier = Modifier.height(14.dp))
 
             TarjetaOpcionPerfil(
-                titulo = "Historial de acompañamiento",
+                titulo = stringResource(R.string.perfil_historial),
                 icono = Icons.Outlined.History,
                 fondoIcono = VerdeClaro,
                 tintIcono = VerdeLumi,
@@ -161,7 +164,7 @@ fun PerfilScreen(
             Spacer(modifier = Modifier.height(14.dp))
 
             TarjetaOpcionPerfil(
-                titulo = "Privacidad del historial",
+                titulo = stringResource(R.string.perfil_privacidad),
                 icono = Icons.Outlined.Lock,
                 fondoIcono = VerdeClaro,
                 tintIcono = VerdeLumi,
@@ -171,7 +174,7 @@ fun PerfilScreen(
             Spacer(modifier = Modifier.height(14.dp))
 
             TarjetaOpcionPerfil(
-                titulo = "Eliminar Cuenta",
+                titulo = stringResource(R.string.perfil_eliminar),
                 icono = Icons.Outlined.WarningAmber,
                 fondoIcono = Color(0xFFFDE4E1),
                 tintIcono = RojoEliminar,
@@ -181,7 +184,7 @@ fun PerfilScreen(
             Spacer(modifier = Modifier.height(14.dp))
 
             TarjetaOpcionPerfil(
-                titulo = "Cerrar Sesión",
+                titulo = stringResource(R.string.perfil_cerrar_sesion),
                 icono = Icons.AutoMirrored.Outlined.Logout,
                 fondoIcono = Color(0xFFE3E7FF),
                 tintIcono = Color(0xFF6B7AE8),
@@ -256,7 +259,7 @@ fun CambiarCorreoScreen(
             })
 
             Text(
-                text = "Cambiar Correo",
+                text = stringResource(R.string.perfil_cambiar_correo),
                 fontSize = 26.sp,
                 fontWeight = FontWeight.Bold,
                 color = TextoOscuro
@@ -264,7 +267,7 @@ fun CambiarCorreoScreen(
 
             if (viewModel.correoActual.isNotBlank()) {
                 Text(
-                    text = "Actual: ${viewModel.correoActual}",
+                    text = stringResource(R.string.perfil_correo_actual, viewModel.correoActual),
                     fontSize = 13.sp,
                     color = TextoGris,
                     modifier = Modifier.padding(top = 4.dp)
@@ -292,14 +295,14 @@ fun CambiarCorreoScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             CampoTexto(
-                etiqueta = "NUEVO CORREO ELECTRÓNICO",
+                etiqueta = stringResource(R.string.perfil_nuevo_correo_mayus),
                 valor = viewModel.nuevoCorreoInput,
                 onValorChange = {
                     viewModel.nuevoCorreoInput = it
                     viewModel.errorCorreo = null
                     viewModel.mensajeExitoCorreo = null
                 },
-                placeholder = "nuevo@correo.com",
+                placeholder = stringResource(R.string.perfil_nuevo_correo_placeholder),
                 icono = Icons.Outlined.Email,
                 tipoTeclado = KeyboardType.Email
             )
@@ -307,7 +310,7 @@ fun CambiarCorreoScreen(
             Spacer(modifier = Modifier.height(18.dp))
 
             CampoTexto(
-                etiqueta = "CONTRASEÑA ACTUAL",
+                etiqueta = stringResource(R.string.perfil_contrasena_actual_mayus),
                 valor = viewModel.contrasenaCorreoInput,
                 onValorChange = {
                     viewModel.contrasenaCorreoInput = it
@@ -323,7 +326,7 @@ fun CambiarCorreoScreen(
             viewModel.errorCorreo?.let { mensajeError ->
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = mensajeError,
+                    text = mensajeError.resolver(),
                     color = RojoEliminar,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium
@@ -338,7 +341,7 @@ fun CambiarCorreoScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = mensajeExito,
+                        text = mensajeExito.resolver(),
                         color = TextoOscuro,
                         fontSize = 13.sp,
                         lineHeight = 18.sp,
@@ -354,7 +357,7 @@ fun CambiarCorreoScreen(
                     !viewModel.cargandoCorreo
 
             BotonPrincipal(
-                texto = if (viewModel.cargandoCorreo) "Actualizando..." else "Actualizar Correo",
+                texto = if (viewModel.cargandoCorreo) stringResource(R.string.perfil_actualizando) else stringResource(R.string.perfil_actualizar_correo),
                 onClick = { viewModel.actualizarCorreo() },
                 habilitado = botonHabilitado
             )
@@ -369,7 +372,7 @@ fun CambiarCorreoScreen(
                     .padding(vertical = 8.dp)
             ) {
                 Text(
-                    text = "Volver",
+                    text = stringResource(R.string.volver),
                     color = TextoOscuro,
                     fontSize = 14.sp,
                     textDecoration = TextDecoration.Underline
@@ -405,13 +408,13 @@ fun MisMetasScreen(
             EncabezadoVolver(onVolver = onBack)
 
             Text(
-                text = "Mis Metas",
+                text = stringResource(R.string.perfil_mis_metas),
                 fontSize = 26.sp,
                 fontWeight = FontWeight.Bold,
                 color = TextoOscuro
             )
             Text(
-                text = "¿Qué te gustaría cuidar más?",
+                text = stringResource(R.string.onb_cuidar),
                 fontSize = 15.sp,
                 color = TextoGris,
                 modifier = Modifier.padding(top = 4.dp, bottom = 24.dp)
@@ -452,7 +455,7 @@ fun MisMetasScreen(
                         }
                         Spacer(modifier = Modifier.width(14.dp))
                         Text(
-                            text = titulo,
+                            text = TextosDominio.texto(titulo),
                             fontSize = 16.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = TextoOscuro,
@@ -473,7 +476,7 @@ fun MisMetasScreen(
             Spacer(modifier = Modifier.weight(1f))
 
             BotonPrincipal(
-                texto = "Guardar metas",
+                texto = stringResource(R.string.perfil_guardar_metas),
                 onClick = onBack
             )
 
@@ -503,7 +506,7 @@ fun EliminarCuentaScreen(
             })
 
             Text(
-                text = "Eliminar Cuenta",
+                text = stringResource(R.string.perfil_eliminar),
                 fontSize = 26.sp,
                 fontWeight = FontWeight.Bold,
                 color = TextoOscuro
@@ -522,7 +525,7 @@ fun EliminarCuentaScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "Lamentamos verte partir...",
+                        text = stringResource(R.string.perfil_lamentamos),
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = TextoOscuro
@@ -530,9 +533,9 @@ fun EliminarCuentaScreen(
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
                         text = buildAnnotatedString {
-                            append("Al eliminar tu cuenta se perderán de manera permanente todos tus datos e historial de bienestar. ")
+                            append(stringResource(R.string.perfil_eliminar_aviso))
                             withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = TextoOscuro)) {
-                                append("Esta acción no se puede deshacer.")
+                                append(stringResource(R.string.perfil_eliminar_irreversible))
                             }
                         },
                         fontSize = 13.sp,
@@ -546,7 +549,7 @@ fun EliminarCuentaScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             CampoTexto(
-                etiqueta = "CONTRASEÑA ACTUAL",
+                etiqueta = stringResource(R.string.perfil_contrasena_actual_mayus),
                 valor = viewModel.contrasenaEliminarInput,
                 onValorChange = {
                     viewModel.contrasenaEliminarInput = it
@@ -574,7 +577,7 @@ fun EliminarCuentaScreen(
                     colors = CheckboxDefaults.colors(checkedColor = VerdeLumi)
                 )
                 Text(
-                    text = "Entiendo las consecuencias",
+                    text = stringResource(R.string.perfil_entiendo),
                     fontSize = 14.sp,
                     color = TextoOscuro
                 )
@@ -583,7 +586,7 @@ fun EliminarCuentaScreen(
             viewModel.errorEliminar?.let { mensajeError ->
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = mensajeError,
+                    text = mensajeError.resolver(),
                     color = RojoEliminar,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium
@@ -597,7 +600,7 @@ fun EliminarCuentaScreen(
                     !viewModel.cargandoEliminar
 
             BotonPrincipal(
-                texto = if (viewModel.cargandoEliminar) "Eliminando cuenta..." else "Eliminar cuenta permanentemente",
+                texto = if (viewModel.cargandoEliminar) stringResource(R.string.perfil_eliminando) else stringResource(R.string.perfil_eliminar_permanente),
                 onClick = {
                     viewModel.eliminarCuenta(onCuentaEliminada = onCuentaEliminadaALogin)
                 },

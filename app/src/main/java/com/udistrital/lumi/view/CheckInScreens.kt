@@ -1,5 +1,8 @@
 package com.udistrital.lumi.view
 
+import com.udistrital.lumi.model.TextosDominio
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -91,9 +94,9 @@ fun CheckInAnimoScreen(
             }
 
             Spacer(modifier = Modifier.height(20.dp))
-            Text("¿Cómo te sientes hoy?", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = TextoOscuro)
+            Text(stringResource(R.string.home_como_te_sientes), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = TextoOscuro)
             Text(
-                "Tómate un momento para conectar con tus emociones.",
+                stringResource(R.string.checkin_subtitulo),
                 fontSize = 14.sp,
                 color = TextoGris,
                 textAlign = TextAlign.Center
@@ -102,7 +105,7 @@ fun CheckInAnimoScreen(
 
             opciones.forEach { (texto, icono) ->
                 OpcionLista(
-                    texto = texto,
+                    texto = TextosDominio.texto(texto),
                     icono = icono,
                     seleccionada = viewModel.animoSeleccionado == texto
                 ) {
@@ -113,7 +116,7 @@ fun CheckInAnimoScreen(
         }
 
         Spacer(modifier = Modifier.height(12.dp))
-        BotonPrincipal(texto = "Continuar", onClick = onContinuar, habilitado = viewModel.animoSeleccionado != null)
+        BotonPrincipal(texto = stringResource(R.string.continuar), onClick = onContinuar, habilitado = viewModel.animoSeleccionado != null)
     }
 }
 
@@ -152,7 +155,7 @@ fun PausaActivaScreen(
             .background(fondoCalido())
             .padding(20.dp)
     ) {
-        EncabezadoCheckIn(paso = 2, titulo = "Pausa Activa", diasRacha = diasRacha, onCerrar = onCerrar)
+        EncabezadoCheckIn(paso = 2, titulo = stringResource(R.string.checkin_pausa_activa), diasRacha = diasRacha, onCerrar = onCerrar)
 
         Column(
             modifier = Modifier
@@ -161,9 +164,9 @@ fun PausaActivaScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Spacer(modifier = Modifier.height(24.dp))
-            Text("Entrena tu mente", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = TextoOscuro)
+            Text(stringResource(R.string.checkin_entrena), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = TextoOscuro)
             Text(
-                "Encuentra las parejas de iconos para completar este ejercicio de atención plena.",
+                stringResource(R.string.checkin_entrena_sub),
                 fontSize = 14.sp,
                 color = TextoGris,
                 textAlign = TextAlign.Center
@@ -189,12 +192,12 @@ fun PausaActivaScreen(
             }
 
             if (viewModel.juegoTerminado) {
-                Text("¡Muy bien! Completaste la pausa activa 🎉", color = VerdeLumi, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.checkin_pausa_completa), color = VerdeLumi, fontWeight = FontWeight.Bold)
             }
         }
 
         Spacer(modifier = Modifier.height(12.dp))
-        BotonPrincipal(texto = if (viewModel.juegoTerminado) "Continuar" else "Saltar", onClick = onContinuar)
+        BotonPrincipal(texto = if (viewModel.juegoTerminado) stringResource(R.string.continuar) else stringResource(R.string.saltar), onClick = onContinuar)
     }
 }
 
@@ -259,14 +262,14 @@ fun VinculosScreen(
                 .verticalScroll(rememberScrollState())
         ) {
             Spacer(modifier = Modifier.height(20.dp))
-            Text("Tu Entorno & Vínculos 🌿", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = TextoOscuro)
-            Text("Control rápido de cómo estuvieron tus relaciones hoy", fontSize = 14.sp, color = TextoGris)
+            Text(stringResource(R.string.checkin_vinculos_titulo), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = TextoOscuro)
+            Text(stringResource(R.string.checkin_vinculos_sub), fontSize = 14.sp, color = TextoGris)
             Spacer(modifier = Modifier.height(16.dp))
 
             viewModel.preguntas.forEach { (pregunta, opciones) ->
                 Surface(shape = RoundedCornerShape(20.dp), color = Color.White, shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text(pregunta, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = TextoOscuro)
+                        Text(TextosDominio.texto(pregunta), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = TextoOscuro)
                         Spacer(modifier = Modifier.height(10.dp))
                         FilasDeChips(
                             opciones = opciones,
@@ -283,7 +286,7 @@ fun VinculosScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
         BotonPrincipal(
-            texto = "Finalizar Registro ✨",
+            texto = stringResource(R.string.checkin_finalizar),
             onClick = onFinalizar,
             habilitado = viewModel.respuestas.size == viewModel.preguntas.size
         )
@@ -303,7 +306,7 @@ fun FilasDeChips(opciones: List<String>, seleccionada: String?, onSeleccion: (St
                     modifier = Modifier.clickable { onSeleccion(opcion) }
                 ) {
                     Text(
-                        opcion,
+                        TextosDominio.texto(opcion),
                         fontSize = 13.sp,
                         color = if (activa) Color.White else TextoOscuro,
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
@@ -336,16 +339,16 @@ fun RachaScreen(
             }
         }
         Spacer(modifier = Modifier.height(16.dp))
-        Text("¡Racha Aumentada!", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = TextoOscuro)
+        Text(stringResource(R.string.racha_aumentada), fontSize = 28.sp, fontWeight = FontWeight.Bold, color = TextoOscuro)
         Spacer(modifier = Modifier.height(16.dp))
 
         Surface(shape = RoundedCornerShape(50), color = Color.White, shadowElevation = 2.dp) {
             Row(modifier = Modifier.padding(horizontal = 24.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.LocalFireDepartment, contentDescription = null, tint = NaranjaRacha, modifier = Modifier.size(32.dp))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("\$diasRacha", fontSize = 32.sp, fontWeight = FontWeight.Bold, color = TextoOscuro)
+                Text("$diasRacha", fontSize = 32.sp, fontWeight = FontWeight.Bold, color = TextoOscuro)
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(if (diasRacha == 1) "día" else "días", fontSize = 14.sp, color = TextoGris)
+                Text(pluralStringResource(R.plurals.dias_palabra, diasRacha), fontSize = 14.sp, color = TextoGris)
             }
         }
 
@@ -369,14 +372,14 @@ fun RachaScreen(
         }
 
         Spacer(modifier = Modifier.height(28.dp))
-        Text("RECOMPENSAS GANADAS", fontSize = 12.sp, letterSpacing = 2.sp, color = TextoGris)
+        Text(stringResource(R.string.recompensas), fontSize = 12.sp, letterSpacing = 2.sp, color = TextoGris)
         Spacer(modifier = Modifier.height(12.dp))
-        TarjetaRecompensa("+1 Día", "Progreso de racha diaria")
+        TarjetaRecompensa(stringResource(R.string.recompensa_dia), stringResource(R.string.recompensa_dia_sub))
         Spacer(modifier = Modifier.height(10.dp))
-        TarjetaRecompensa("+100 PTS", "Puntos de bienestar Lumi")
+        TarjetaRecompensa(stringResource(R.string.recompensa_pts), stringResource(R.string.recompensa_pts_sub))
 
         Spacer(modifier = Modifier.height(28.dp))
-        BotonPrincipal(texto = "Volver al inicio", onClick = onVolver)
+        BotonPrincipal(texto = stringResource(R.string.volver_inicio), onClick = onVolver)
     }
 }
 

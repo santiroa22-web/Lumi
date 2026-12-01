@@ -1,5 +1,7 @@
 package com.udistrital.lumi.viewmodel
 
+import com.udistrital.lumi.R
+import com.udistrital.lumi.model.TextoUi
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -25,7 +27,7 @@ class LoginViewModel : ViewModel() {
     var estaBloqueado by mutableStateOf(false)
         private set
 
-    var mensajeError by mutableStateOf<String?>(null)
+    var mensajeError by mutableStateOf<TextoUi?>(null)
         private set
 
     fun iniciarSesion(
@@ -35,7 +37,7 @@ class LoginViewModel : ViewModel() {
         if (cargando || estaBloqueado) return
 
         if (correo.isBlank() || contrasena.isBlank()) {
-            mensajeError = "Por favor, completa todos los campos."
+            mensajeError = TextoUi.de(R.string.login_err_campos)
             return
         }
 
@@ -55,11 +57,11 @@ class LoginViewModel : ViewModel() {
 
                     if (intentosFallidos >= 5) {
                         estaBloqueado = true
-                        mensajeError = "Demasiados intentos fallidos. Espera 5 minutos para ingresar."
+                        mensajeError = TextoUi.de(R.string.login_err_bloqueado)
                         // Opcional: Aquí podrías programar un Handler o corrutina para desbloquear a los 5 min
                     } else {
                         // Mensaje claro de credenciales incorrectas o error de Firebase
-                        mensajeError = "Correo o contraseña incorrectos. (Intentos: $intentosFallidos/5)"
+                        mensajeError = TextoUi.de(R.string.login_err_credenciales, intentosFallidos)
                     }
                 }
             }

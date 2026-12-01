@@ -1,5 +1,7 @@
 package com.udistrital.lumi.view
 
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -73,7 +75,7 @@ fun HomeScreen(
         ) {
             Box {
                 IconButton(onClick = { mostrarRecordatorios = true }) {
-                    Icon(Icons.Outlined.Notifications, contentDescription = "Notificaciones", tint = TextoOscuro)
+                    Icon(Icons.Outlined.Notifications, contentDescription = stringResource(R.string.home_notificaciones), tint = TextoOscuro)
                 }
                 if (!viewModel.checkInCompletadoHoy) {
                     Box(
@@ -89,7 +91,7 @@ fun HomeScreen(
             Spacer(modifier = Modifier.width(8.dp))
             Image(
                 painter = painterResource(id = R.drawable.lumi),
-                contentDescription = "Hablar con Lumi",
+                contentDescription = stringResource(R.string.home_hablar_lumi),
                 modifier = Modifier
                     .size(44.dp)
                     .clip(CircleShape)
@@ -106,12 +108,12 @@ fun HomeScreen(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Hola, ${viewModel.nombreUsuario}",
+                    text = stringResource(R.string.home_hola, viewModel.nombreUsuario),
                     fontSize = 26.sp,
                     fontWeight = FontWeight.Bold,
                     color = TextoOscuro
                 )
-                Text("Es un buen día para cuidarte.", fontSize = 14.sp, color = TextoGris)
+                Text(stringResource(R.string.home_buen_dia), fontSize = 14.sp, color = TextoGris)
             }
             Box(
                 modifier = Modifier
@@ -120,7 +122,7 @@ fun HomeScreen(
                         onClick = { viewModel.toggleDetalleRacha() },
                         onLongClick = {
                             val msg = viewModel.simularNuevoDiaParaDemo()
-                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, msg.resolver(context), Toast.LENGTH_SHORT).show()
                         }
                     )
             ) {
@@ -153,14 +155,14 @@ fun HomeScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = if (viewModel.checkInCompletadoHoy) "¡Racha activa hoy!" else "Racha pendiente hoy",
+                                text = if (viewModel.checkInCompletadoHoy) stringResource(R.string.home_racha_activa) else stringResource(R.string.home_racha_pendiente),
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = TextoOscuro
                             )
                         }
                         Text(
-                            text = "${viewModel.diasRacha} días",
+                            text = pluralStringResource(R.plurals.dias, viewModel.diasRacha, viewModel.diasRacha),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = NaranjaRacha
@@ -218,7 +220,7 @@ fun HomeScreen(
                                         }
                                         Spacer(modifier = Modifier.height(3.dp))
                                         Text(
-                                            text = if (esHoy) "Hoy" else letraDia,
+                                            text = if (esHoy) stringResource(R.string.hoy) else letraDia,
                                             fontSize = 10.sp,
                                             fontWeight = if (esHoy) FontWeight.Bold else FontWeight.Normal,
                                             color = if (esHoy) TextoOscuro else TextoGris
@@ -259,14 +261,14 @@ fun HomeScreen(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Lumi te recuerda:",
+                            text = stringResource(R.string.home_lumi_recuerda),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (viewModel.checkInCompletadoHoy) VerdeLumi else NaranjaRacha
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = viewModel.mensajeLumi,
+                            text = viewModel.mensajeLumi.resolver(),
                             fontSize = 14.sp,
                             color = TextoOscuro,
                             lineHeight = 19.sp
@@ -279,7 +281,7 @@ fun HomeScreen(
                         if (!viewModel.checkInCompletadoHoy) {
                             onCompletarRachaClick()
                         } else {
-                            Toast.makeText(context, "¡Ya aseguraste tu racha de hoy! 🔥", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.home_racha_ya_asegurada), Toast.LENGTH_SHORT).show()
                         }
                     },
                     colors = ButtonDefaults.buttonColors(
@@ -298,7 +300,7 @@ fun HomeScreen(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = if (viewModel.checkInCompletadoHoy) "¡Racha de hoy completada!" else "Completar racha de hoy",
+                        text = if (viewModel.checkInCompletadoHoy) stringResource(R.string.home_racha_completada) else stringResource(R.string.home_completar_racha),
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp
                     )
@@ -324,7 +326,7 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.Center
                 ) {
                     Text(
-                        text = if (viewModel.checkInCompletadoHoy) "Tu estado de hoy" else "¿Cómo te sientes hoy?",
+                        text = if (viewModel.checkInCompletadoHoy) stringResource(R.string.home_tu_estado) else stringResource(R.string.home_como_te_sientes),
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
                         color = TextoOscuro
@@ -333,7 +335,7 @@ fun HomeScreen(
                         Spacer(modifier = Modifier.width(6.dp))
                         Icon(
                             Icons.Default.Lock,
-                            contentDescription = "Fijado",
+                            contentDescription = stringResource(R.string.home_fijado),
                             tint = VerdeLumi,
                             modifier = Modifier.size(16.dp)
                         )
@@ -349,7 +351,7 @@ fun HomeScreen(
                             onYaCompletado = {
                                 Toast.makeText(
                                     context,
-                                    "Ya registraste tu emoción de hoy 💚",
+                                    context.getString(R.string.home_emocion_registrada),
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }
@@ -362,7 +364,7 @@ fun HomeScreen(
         Spacer(modifier = Modifier.height(22.dp))
 
         // Consejo de hoy
-        Text("Consejo de hoy", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = TextoOscuro)
+        Text(stringResource(R.string.home_consejo), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = TextoOscuro)
         Spacer(modifier = Modifier.height(10.dp))
 
         val (tituloConsejo, subtituloConsejo) = viewModel.consejoDelDia
@@ -380,14 +382,14 @@ fun HomeScreen(
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = tituloConsejo,
+                        text = stringResource(tituloConsejo),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF0F5E50),
                         lineHeight = 20.sp
                     )
                     Spacer(modifier = Modifier.height(6.dp))
-                    Text(subtituloConsejo, fontSize = 13.sp, color = VerdeLumi)
+                    Text(stringResource(subtituloConsejo), fontSize = 13.sp, color = VerdeLumi)
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 Icon(Icons.Default.Lightbulb, contentDescription = null, tint = AmarilloEnergia, modifier = Modifier.size(46.dp))
@@ -397,14 +399,14 @@ fun HomeScreen(
         Spacer(modifier = Modifier.height(22.dp))
 
         // Actividades rápidas
-        Text("Actividades rápidas", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = TextoOscuro)
+        Text(stringResource(R.string.home_actividades), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = TextoOscuro)
         Spacer(modifier = Modifier.height(10.dp))
 
-        TarjetaActividad("Pausa de Respiración", "Círculo guiado • Calma rápida", Icons.Default.SelfImprovement) {
+        TarjetaActividad(stringResource(R.string.actividad_respiracion), stringResource(R.string.actividad_respiracion_sub), Icons.Default.SelfImprovement) {
             onRespiracionClick()
         }
         Spacer(modifier = Modifier.height(12.dp))
-        TarjetaActividad("Diario de Gratitud", "Bloc de notas • Tus apuntes", Icons.Default.EditNote) {
+        TarjetaActividad(stringResource(R.string.actividad_diario), stringResource(R.string.actividad_diario_sub), Icons.Default.EditNote) {
             onDiarioClick()
         }
 
@@ -416,12 +418,12 @@ fun HomeScreen(
         var recordatorioActivo by remember { mutableStateOf(true) }
         AlertDialog(
             onDismissRequest = { mostrarRecordatorios = false },
-            title = { Text("Recordatorios de Lumi 🔔", fontWeight = FontWeight.Bold) },
+            title = { Text(stringResource(R.string.home_recordatorios), fontWeight = FontWeight.Bold) },
             text = {
                 Column {
                     Text(
-                        if (!viewModel.checkInCompletadoHoy) "• Aún no has completado tu racha de hoy."
-                        else "• ¡Racha de hoy completada con éxito!",
+                        if (!viewModel.checkInCompletadoHoy) stringResource(R.string.home_rec_pendiente)
+                        else stringResource(R.string.home_rec_completada),
                         fontSize = 14.sp
                     )
                     Spacer(modifier = Modifier.height(12.dp))
@@ -430,14 +432,14 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Aviso diario (8:00 PM)", fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        Text(stringResource(R.string.home_aviso_diario), fontSize = 14.sp, fontWeight = FontWeight.Medium)
                         Switch(checked = recordatorioActivo, onCheckedChange = { recordatorioActivo = it })
                     }
                 }
             },
             confirmButton = {
                 TextButton(onClick = { mostrarRecordatorios = false }) {
-                    Text("Listo", color = VerdeLumi, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.listo), color = VerdeLumi, fontWeight = FontWeight.Bold)
                 }
             }
         )

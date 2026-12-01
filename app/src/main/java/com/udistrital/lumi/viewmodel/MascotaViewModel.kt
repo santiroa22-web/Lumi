@@ -1,5 +1,8 @@
 package com.udistrital.lumi.viewmodel
 
+import com.udistrital.lumi.model.TextoUi
+import com.udistrital.lumi.R
+import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -8,7 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 
 data class ComidaMascota(
-    val nombre: String,
+    @StringRes val nombre: Int,
     val emoji: String,
     val energiaDelta: Int,
     val felicidadDelta: Int
@@ -20,12 +23,12 @@ data class ColorMascotaOpcion(
     val colorPrincipal: Color
 )
 
-enum class AccesorioMascota(val etiqueta: String) {
-    NINGUNO("Sin accesorio"),
-    ESTRELLA("Estrellita"),
-    AUDIFONOS("Audífonos"),
-    GORRITO("Gorrito"),
-    CORBATIN("Corbatín")
+enum class AccesorioMascota(@StringRes val etiqueta: Int) {
+    NINGUNO(R.string.acc_ninguno),
+    ESTRELLA(R.string.acc_estrella),
+    AUDIFONOS(R.string.acc_audifonos),
+    GORRITO(R.string.acc_gorrito),
+    CORBATIN(R.string.acc_corbatin)
 }
 
 class MascotaViewModel : ViewModel() {
@@ -54,9 +57,9 @@ class MascotaViewModel : ViewModel() {
     )
 
     val menuComidas = listOf(
-        ComidaMascota("Fruta fresca", "🍓", energiaDelta = 15, felicidadDelta = 5),
-        ComidaMascota("Té relajante", "🍵", energiaDelta = 10, felicidadDelta = 10),
-        ComidaMascota("Galleta estelar", "🍪", energiaDelta = 20, felicidadDelta = 8)
+        ComidaMascota(R.string.comida_fruta, "🍓", energiaDelta = 15, felicidadDelta = 5),
+        ComidaMascota(R.string.comida_te, "🍵", energiaDelta = 10, felicidadDelta = 10),
+        ComidaMascota(R.string.comida_galleta, "🍪", energiaDelta = 20, felicidadDelta = 8)
     )
 
     var rachaInteraccionDias by mutableIntStateOf(4)
@@ -64,17 +67,18 @@ class MascotaViewModel : ViewModel() {
     var interaccionHoyRegistrada by mutableStateOf(false)
         private set
 
-    var mensajeReaccion by mutableStateOf("¡Hola! Qué alegría verte hoy ✨")
+    var mensajeReaccion by mutableStateOf<TextoUi>(TextoUi.de(R.string.masc_hola))
         private set
     var ultimaAnimacion by mutableStateOf("idle")
         private set
 
-    val estadoAnimoTexto: String
+    @get:StringRes
+    val estadoAnimoTexto: Int
         get() = when {
-            saciedad < 30 -> "Con hambre"
-            felicidad < 35 -> "Un poco bajita de ánimo"
-            felicidad >= 85 && saciedad >= 75 -> "Radiante y feliz"
-            else -> "Tranquila y contenta"
+            saciedad < 30 -> R.string.masc_estado_hambre
+            felicidad < 35 -> R.string.masc_estado_bajita
+            felicidad >= 85 && saciedad >= 75 -> R.string.masc_estado_radiante
+            else -> R.string.masc_estado_tranquila
         }
 
     fun alimentar(comida: ComidaMascota) {
@@ -84,7 +88,7 @@ class MascotaViewModel : ViewModel() {
         ganarExperiencia(15)
         registrarInteraccionDiaria()
         ultimaAnimacion = "comer"
-        mensajeReaccion = "¡Qué rico " + comida.nombre + "! " + comida.emoji + " (+" + comida.energiaDelta + "% energía)"
+        mensajeReaccion = TextoUi.de(R.string.masc_que_rico, TextoUi.de(comida.nombre), comida.emoji, comida.energiaDelta)
     }
 
     fun completarJuego(puntosObtenidos: Int) {
@@ -96,7 +100,7 @@ class MascotaViewModel : ViewModel() {
         ganarExperiencia(25)
         registrarInteraccionDiaria()
         ultimaAnimacion = "jugar"
-        mensajeReaccion = "¡Jugar contigo es lo máximo! 🎉 (+" + bonusFelicidad + "% felicidad)"
+        mensajeReaccion = TextoUi.de(R.string.masc_jugar_maximo, bonusFelicidad)
     }
 
     fun acariciarMascota() {
@@ -105,7 +109,7 @@ class MascotaViewModel : ViewModel() {
         ganarExperiencia(10)
         registrarInteraccionDiaria()
         ultimaAnimacion = "mimo"
-        mensajeReaccion = nombreMascota + " ronronea de felicidad 💜"
+        mensajeReaccion = TextoUi.de(R.string.masc_ronronea, nombreMascota)
     }
 
     fun guardarPersonalizacion(nuevoNombre: String, colorIndex: Int, accesorio: AccesorioMascota) {
@@ -114,7 +118,7 @@ class MascotaViewModel : ViewModel() {
         }
         colorSeleccionadoIndex = colorIndex.coerceIn(0, coloresDisponibles.lastIndex)
         accesorioSeleccionado = accesorio
-        mensajeReaccion = "¡Me encanta mi nuevo estilo! ✨"
+        mensajeReaccion = TextoUi.de(R.string.masc_nuevo_estilo)
     }
 
     fun registrarInteraccionDiaria() {

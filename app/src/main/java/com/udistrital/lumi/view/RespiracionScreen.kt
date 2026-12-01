@@ -1,5 +1,6 @@
 package com.udistrital.lumi.view
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -72,18 +73,18 @@ fun RespiracionScreen(
                     onBackClick()
                 }
             ) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = TextoOscuro)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.volver), tint = TextoOscuro)
             }
             Spacer(modifier = Modifier.width(8.dp))
             Column {
                 Text(
-                    text = "Pausa de Respiración",
+                    text = stringResource(R.string.actividad_respiracion),
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                     color = TextoOscuro
                 )
                 Text(
-                    text = if (viewModel.enEjecucion) "Ciclo ${viewModel.cicloActual} de ${viewModel.totalCiclos}" else "Espacio de calma con Lumi",
+                    text = if (viewModel.enEjecucion) stringResource(R.string.resp_ciclo, viewModel.cicloActual, viewModel.totalCiclos) else stringResource(R.string.resp_espacio),
                     fontSize = 13.sp,
                     color = TextoGris
                 )
@@ -107,7 +108,7 @@ fun RespiracionScreen(
 
         // Instrucción de fase actual
         Text(
-            text = viewModel.faseActual.titulo,
+            text = stringResource(viewModel.faseActual.titulo),
             fontSize = 26.sp,
             fontWeight = FontWeight.Bold,
             color = TextoOscuro,
@@ -115,7 +116,7 @@ fun RespiracionScreen(
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = viewModel.faseActual.subtitulo,
+            text = stringResource(viewModel.faseActual.subtitulo),
             fontSize = 15.sp,
             color = TextoGris,
             textAlign = TextAlign.Center
@@ -159,7 +160,7 @@ fun RespiracionScreen(
                 } else {
                     Image(
                         painter = painterResource(id = R.drawable.lumi),
-                        contentDescription = "Lumi calma",
+                        contentDescription = stringResource(R.string.resp_lumi_calma),
                         modifier = Modifier
                             .size(84.dp)
                             .clip(CircleShape)
@@ -186,7 +187,7 @@ fun RespiracionScreen(
                 ) {
                     Image(
                         painter = painterResource(id = R.drawable.lumi),
-                        contentDescription = "Lumi",
+                        contentDescription = stringResource(R.string.lumi),
                         modifier = Modifier
                             .size(50.dp)
                             .clip(CircleShape)
@@ -197,7 +198,7 @@ fun RespiracionScreen(
                             Icon(Icons.Default.Favorite, contentDescription = null, tint = VerdeLumi, modifier = Modifier.size(15.dp))
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = "Mensaje de Lumi",
+                                text = stringResource(R.string.resp_mensaje_lumi),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = VerdeLumi
@@ -205,7 +206,7 @@ fun RespiracionScreen(
                         }
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = viewModel.mensajeFinalElegido,
+                            text = stringResource(viewModel.mensajeFinalElegido),
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium,
                             color = Color(0xFF0F5E50),
@@ -234,7 +235,7 @@ fun RespiracionScreen(
                     ) {
                         Icon(Icons.Default.Refresh, contentDescription = null, tint = VerdeLumi)
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Repetir", color = VerdeLumi, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.repetir), color = VerdeLumi, fontWeight = FontWeight.Bold)
                     }
                     Button(
                         onClick = {
@@ -247,7 +248,7 @@ fun RespiracionScreen(
                             .weight(1f)
                             .height(50.dp)
                     ) {
-                        Text("Volver al inicio", fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.volver_inicio), fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -259,7 +260,7 @@ fun RespiracionScreen(
                         .fillMaxWidth()
                         .height(50.dp)
                 ) {
-                    Text("Detener pausa", color = TextoGris, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.resp_detener), color = TextoGris, fontWeight = FontWeight.SemiBold)
                 }
             }
             else -> {
@@ -273,7 +274,7 @@ fun RespiracionScreen(
                 ) {
                     Icon(Icons.Default.PlayArrow, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Comenzar respiración", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.resp_comenzar), fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }

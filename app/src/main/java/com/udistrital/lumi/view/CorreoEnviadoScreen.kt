@@ -1,5 +1,7 @@
 package com.udistrital.lumi.view
 
+import com.udistrital.lumi.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -33,14 +35,14 @@ fun CorreoEnviadoScreen(
             // Círculo verde con un chulo (check) de éxito
             Surface(shape = CircleShape, color = VerdeLumi, modifier = Modifier.size(90.dp)) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.Check, contentDescription = "Éxito", tint = Color.White, modifier = Modifier.size(50.dp))
+                    Icon(Icons.Default.Check, contentDescription = stringResource(R.string.correo_enviado_exito), tint = Color.White, modifier = Modifier.size(50.dp))
                 }
             }
 
             Spacer(modifier = Modifier.height(32.dp))
 
             Text(
-                text = "¡Enlace Enviado!",
+                text = stringResource(R.string.correo_enviado_titulo),
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Bold,
                 color = TextoOscuro,
@@ -50,7 +52,7 @@ fun CorreoEnviadoScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "Hemos enviado las instrucciones para restablecer tu contraseña a:\n\n${viewModel.correo}\n\nPor favor, revisa tu bandeja de entrada o la carpeta de Spam.",
+                text = stringResource(R.string.correo_enviado_texto, viewModel.correo),
                 fontSize = 15.sp,
                 color = TextoGris,
                 textAlign = TextAlign.Center,
@@ -60,7 +62,7 @@ fun CorreoEnviadoScreen(
             Spacer(modifier = Modifier.height(48.dp))
 
             BotonPrincipal(
-                texto = "Aceptar",
+                texto = stringResource(R.string.aceptar),
                 onClick = onAceptarClick,
                 habilitado = true
             )

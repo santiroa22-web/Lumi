@@ -1,5 +1,7 @@
 package com.udistrital.lumi.view
 
+import com.udistrital.lumi.R
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -70,7 +72,7 @@ fun RegisterScreen(
                 IconButton(onClick = onBackClick) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Volver",
+                        contentDescription = stringResource(R.string.volver),
                         tint = TextoOscuro
                     )
                 }
@@ -87,14 +89,14 @@ fun RegisterScreen(
             Spacer(modifier = Modifier.height(20.dp))
 
             Text(
-                text = "Comienza tu viaje",
+                text = stringResource(R.string.registro_titulo),
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Bold,
                 color = TextoOscuro
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "Únete a Lumi para cultivar tu paz mental.",
+                text = stringResource(R.string.registro_subtitulo),
                 fontSize = 14.sp,
                 color = TextoGris,
                 textAlign = TextAlign.Center
@@ -103,33 +105,33 @@ fun RegisterScreen(
             Spacer(modifier = Modifier.height(28.dp))
 
             CampoTexto(
-                etiqueta = "NOMBRE",
+                etiqueta = stringResource(R.string.campo_nombre_mayus),
                 valor = nombre,
                 onValorChange = { nombre = it },
-                placeholder = "Tu nombre completo",
+                placeholder = stringResource(R.string.registro_nombre_placeholder),
                 icono = Icons.Default.Person
             )
             Spacer(modifier = Modifier.height(14.dp))
             CampoTexto(
-                etiqueta = "CORREO",
+                etiqueta = stringResource(R.string.campo_correo_corto_mayus),
                 valor = correo,
                 onValorChange = { correo = it },
-                placeholder = "ejemplo@correo.com",
+                placeholder = stringResource(R.string.registro_correo_placeholder),
                 icono = Icons.Default.Email,
                 tipoTeclado = KeyboardType.Email
             )
             Spacer(modifier = Modifier.height(14.dp))
             CampoTexto(
-                etiqueta = "CONTRASEÑA",
+                etiqueta = stringResource(R.string.campo_contrasena_mayus),
                 valor = contrasena,
                 onValorChange = { contrasena = it },
-                placeholder = "Tu contraseña secreta",
+                placeholder = stringResource(R.string.registro_contrasena_placeholder),
                 icono = Icons.Default.Lock,
                 esContrasena = true
             )
             if (contrasena.isNotEmpty() && contrasena.length < 6) {
                 Text(
-                    "La contraseña debe tener mínimo 6 caracteres",
+                    stringResource(R.string.registro_contrasena_minimo),
                     fontSize = 11.sp,
                     color = RojoSuave,
                     modifier = Modifier
@@ -152,16 +154,21 @@ fun RegisterScreen(
                         uncheckedColor = TextoGris
                     )
                 )
+                val tAcepto = stringResource(R.string.registro_acepto)
+                val tTerminos = stringResource(R.string.registro_terminos)
+                val tYLa = stringResource(R.string.registro_y_la)
+                val tPrivacidad = stringResource(R.string.registro_privacidad)
+                val tDeLumi = stringResource(R.string.registro_de_lumi)
                 val textoTerminos = buildAnnotatedString {
-                    append("Acepto los ")
+                    append(tAcepto)
                     withStyle(SpanStyle(color = VerdeLumi, fontWeight = FontWeight.Bold)) {
-                        append("Términos y Condiciones")
+                        append(tTerminos)
                     }
-                    append(" y la ")
+                    append(tYLa)
                     withStyle(SpanStyle(color = VerdeLumi, fontWeight = FontWeight.Bold)) {
-                        append("Política de Privacidad")
+                        append(tPrivacidad)
                     }
-                    append(" de Lumi.")
+                    append(tDeLumi)
                 }
                 Text(text = textoTerminos, fontSize = 12.sp, color = TextoGris, lineHeight = 16.sp)
             }
@@ -169,7 +176,7 @@ fun RegisterScreen(
             Spacer(modifier = Modifier.height(32.dp))
 
             BotonPrincipal(
-                texto = "Crear Cuenta",
+                texto = stringResource(R.string.registro_crear),
                 onClick = { onCreateAccountClick(nombre, correo, contrasena, aceptaTerminos) },
                 habilitado = formularioValido,
                 mostrarFlecha = false
@@ -177,10 +184,12 @@ fun RegisterScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            val tYaTienes = stringResource(R.string.registro_ya_tienes)
+            val tInicia = stringResource(R.string.registro_inicia)
             val textoLogin = buildAnnotatedString {
-                append("¿Ya tienes una cuenta? ")
+                append(tYaTienes)
                 withStyle(SpanStyle(color = VerdeLumi, fontWeight = FontWeight.Bold)) {
-                    append("Inicia sesión")
+                    append(tInicia)
                 }
             }
             Text(

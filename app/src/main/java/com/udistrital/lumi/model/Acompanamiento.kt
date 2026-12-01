@@ -1,5 +1,7 @@
 package com.udistrital.lumi.model
 
+import com.udistrital.lumi.R
+import androidx.annotation.StringRes
 // Modelos del módulo de acompañamiento: conversaciones con la IA (Lumi)
 // y solicitudes de acompañamiento psicológico.
 
@@ -34,12 +36,13 @@ data class SolicitudAcompanamiento(
     val autorizaHistorial: Boolean = false
 )
 
-enum class EstadoSolicitud(val etiqueta: String) {
-    PENDIENTE("Pendiente"),
-    ASIGNADA("Psicólogo asignado"),
-    CANCELADA("Cancelada")
+enum class EstadoSolicitud(@StringRes val etiqueta: Int) {
+    PENDIENTE(R.string.estado_pendiente),
+    ASIGNADA(R.string.estado_asignada),
+    CANCELADA(R.string.estado_cancelada)
 }
 
+// Valores guardados en español (clave estable); se traducen al mostrarse con TextosDominio
 object OpcionesAcompanamiento {
     val motivos = listOf(
         "Ansiedad o estrés",

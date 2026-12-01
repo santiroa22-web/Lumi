@@ -1,5 +1,6 @@
 package com.udistrital.lumi.viewmodel
 
+import com.udistrital.lumi.model.TextosDominio
 import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -66,7 +67,7 @@ class AcompanamientoViewModel(application: Application) : AndroidViewModel(appli
             fechaActualizacion = System.currentTimeMillis()
         )
         repositorio.guardarAutorizacion(autorizacion)
-        NotificacionesLumi.autorizacionActualizada(getApplication(), autorizado = true)
+        NotificacionesLumi.autorizacionActualizada(getApplication<Application>(), autorizado = true)
     }
 
     /** Retira el permiso. El historial deja de estar disponible para el psicólogo. */
@@ -76,7 +77,7 @@ class AcompanamientoViewModel(application: Application) : AndroidViewModel(appli
             fechaActualizacion = System.currentTimeMillis()
         )
         repositorio.guardarAutorizacion(autorizacion)
-        NotificacionesLumi.autorizacionActualizada(getApplication(), autorizado = false)
+        NotificacionesLumi.autorizacionActualizada(getApplication<Application>(), autorizado = false)
     }
 
     val formularioValido: Boolean
@@ -118,7 +119,10 @@ class AcompanamientoViewModel(application: Application) : AndroidViewModel(appli
         )
         repositorio.guardarSolicitud(solicitud)
         solicitudEnviada = solicitud
-        NotificacionesLumi.solicitudEnviada(getApplication(), solicitud.modalidad)
+        NotificacionesLumi.solicitudEnviada(
+            getApplication<Application>(),
+            TextosDominio.texto(getApplication<Application>(), solicitud.modalidad).lowercase()
+        )
     }
 
     // ---------- Historial de acompañamiento ----------

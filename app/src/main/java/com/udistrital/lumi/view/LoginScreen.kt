@@ -1,5 +1,7 @@
 package com.udistrital.lumi.view
 
+import com.udistrital.lumi.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -66,7 +68,7 @@ fun LoginScreen(
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         Icons.Default.AutoAwesome,
-                        contentDescription = "Logo Lumi",
+                        contentDescription = stringResource(R.string.login_logo),
                         tint = Color.White,
                         modifier = Modifier.size(40.dp)
                     )
@@ -76,14 +78,14 @@ fun LoginScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             Text(
-                text = "Bienvenido a Lumi",
+                text = stringResource(R.string.login_bienvenida),
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Bold,
                 color = TextoOscuro
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "Tu espacio seguro para la paz mental\ny el bienestar diario.",
+                text = stringResource(R.string.login_subtitulo),
                 fontSize = 14.sp,
                 color = TextoGris,
                 textAlign = TextAlign.Center,
@@ -93,10 +95,10 @@ fun LoginScreen(
             Spacer(modifier = Modifier.height(48.dp))
 
             CampoTexto(
-                etiqueta = "CORREO ELECTRÓNICO",
+                etiqueta = stringResource(R.string.campo_correo_mayus),
                 valor = correo,
                 onValorChange = { correo = it },
-                placeholder = "nombre@ejemplo.com",
+                placeholder = stringResource(R.string.login_correo_placeholder),
                 icono = Icons.Default.Email,
                 tipoTeclado = KeyboardType.Email
             )
@@ -104,7 +106,7 @@ fun LoginScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             CampoTexto(
-                etiqueta = "CONTRASEÑA",
+                etiqueta = stringResource(R.string.campo_contrasena_mayus),
                 valor = contrasena,
                 onValorChange = { contrasena = it },
                 placeholder = "••••••••",
@@ -112,7 +114,7 @@ fun LoginScreen(
                 esContrasena = true,
                 accionDerecha = {
                     Text(
-                        text = "¿Olvidaste la clave?",
+                        text = stringResource(R.string.login_olvido),
                         fontSize = 12.sp,
                         color = VerdeLumi,
                         fontWeight = FontWeight.Medium,
@@ -125,7 +127,7 @@ fun LoginScreen(
             if (loginViewModel.mensajeError != null) {
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = loginViewModel.mensajeError ?: "",
+                    text = loginViewModel.mensajeError?.resolver() ?: "",
                     color = RojoSuave,
                     fontSize = 12.sp,
                     textAlign = TextAlign.Center,
@@ -137,14 +139,14 @@ fun LoginScreen(
             Spacer(modifier = Modifier.height(28.dp))
 
             BotonPrincipal(
-                texto = if (loginViewModel.cargando) "Verificando..." else "Iniciar Sesión",
+                texto = if (loginViewModel.cargando) stringResource(R.string.login_verificando) else stringResource(R.string.login_iniciar),
                 onClick = { onLoginClick(correo, contrasena) },
                 habilitado = datosValidos && !loginViewModel.cargando
             )
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            Text(text = "o continúa con", fontSize = 13.sp, color = TextoGris)
+            Text(text = stringResource(R.string.login_o_continua), fontSize = 13.sp, color = TextoGris)
 
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -157,13 +159,13 @@ fun LoginScreen(
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = VerdeLumi),
                 border = BorderStroke(1.dp, VerdeLumi)
             ) {
-                Text("Registrarse", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.login_registrarse), fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
 
             Spacer(modifier = Modifier.height(48.dp))
 
             Text(
-                text = "Al entrar, aceptas nuestros Términos y Privacidad",
+                text = stringResource(R.string.login_terminos),
                 fontSize = 11.sp,
                 color = TextoGris,
                 modifier = Modifier.padding(bottom = 24.dp)

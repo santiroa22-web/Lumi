@@ -1,5 +1,6 @@
 package com.udistrital.lumi.viewmodel
 
+import com.udistrital.lumi.R
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -62,6 +63,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         2. RECHAZA DE FORMA AMABLE PERO ROTUNDA cualquier solicitud que no esté relacionada con la psicología, las emociones o el bienestar mental (por ejemplo: recetas de cocina, hacer pasteles, escribir código de programación, tareas académicas o temas ajenos).
         3. Si te piden algo fuera de tu rol, responde con empatía redirigiendo al tema emocional. Ejemplo: "Eso suena interesante, pero mi propósito aquí es acompañarte y hablar sobre cómo te sientes y tu bienestar emocional. ¿Cómo ha estado tu día?"
         4. Nunca des diagnósticos clínicos formales ni recetes medicamentos, pero mantén siempre un tono cercano, cálido, breve y comprensivo.
+        5. Responde SIEMPRE en el mismo idioma en que te escribe el usuario (español o inglés). Si el usuario escribe en inglés, toda tu respuesta debe estar en inglés.
     """.trimIndent()
 
     /**
@@ -77,7 +79,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         mensajes.clear()
         mensajes.add(
             MensajeChat(
-                texto = "¡Hola! Soy Lumi, tu espacio seguro. ¿Cómo te sientes el día de hoy?",
+                texto = getApplication<Application>().getString(R.string.chat_saludo),
                 esDeLumi = true,
                 hora = obtenerHoraActual()
             )
@@ -96,7 +98,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
         mensajes.add(
             MensajeChat(
-                texto = "Gracias por conversar conmigo. Aquí estaré cuando me necesites. 💚",
+                texto = getApplication<Application>().getString(R.string.chat_despedida),
                 esDeLumi = true,
                 hora = obtenerHoraActual()
             )
@@ -106,12 +108,12 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             id = id,
             fechaInicio = fechaInicioSesion,
             fechaFin = System.currentTimeMillis(),
-            mensajes = mensajes.filterNot { it.texto.startsWith(MENSAJE_ERROR_SERVIDOR) }
+            mensajes = mensajes.filterNot { it.esError }
         )
         if (sesion.cantidadMensajesUsuario > 0) {
             repositorio.guardarSesion(sesion)
             ultimaSesionFinalizada = sesion
-            NotificacionesLumi.conversacionGuardada(getApplication())
+            NotificacionesLumi.conversacionGuardada(getApplication<Application>())
         } else {
             ultimaSesionFinalizada = null
         }
@@ -161,7 +163,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 if (sesionActualId != sesionDelMensaje) return@launch
                 mensajes.add(
                     MensajeChat(
-                        texto = "$MENSAJE_ERROR_SERVIDOR, dame unos segunditos e inténtalo de nuevo. Aquí sigo contigo.",
+                        texto = getApplication<Application>().getString(R.string.chat_error_servidor),
+                        esError = true,
                         esDeLumi = true,
                         hora = obtenerHoraActual()
                     )
@@ -210,7 +213,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     private fun construirPayload(): String {
         val contentsArray = JSONArray()
         for (msg in mensajes.drop(1)) {
-            if (msg.texto.startsWith(MENSAJE_ERROR_SERVIDOR)) continue
+            if (msg.esError) continue
             val role = if (msg.esDeLumi) "model" else "user"
             val partObj = JSONObject().put("text", msg.texto)
             val contentObj = JSONObject()
@@ -311,16 +314,12 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         return textoFinal.toString().trim().ifEmpty {
-            "Lo siento, no pude generar una respuesta en este momento."
+            getApplication<Application>().getString(R.string.chat_sin_respuesta)
         }
     }
 
     private fun obtenerHoraActual(): String {
         val sdf = SimpleDateFormat("hh:mm a", Locale.getDefault())
         return sdf.format(Date())
-    }
-
-    private companion object {
-        const val MENSAJE_ERROR_SERVIDOR = "En este momento tengo mucha demanda en el servidor"
     }
 }

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Idiomas soportados. En Android 13+ el usuario también puede elegirlos en
+     Ajustes > Apps > Lumi > Idioma. Por defecto se usa el idioma del teléfono. -->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="es" />
+    <locale android:name="en" />
+</locale-config>

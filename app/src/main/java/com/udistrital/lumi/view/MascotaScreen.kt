@@ -1,5 +1,8 @@
 package com.udistrital.lumi.view
 
+import androidx.compose.ui.res.pluralStringResource
+import com.udistrital.lumi.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -93,7 +96,7 @@ fun MascotaScreen(
                         color = TextoOscuro
                     )
                     Text(
-                        text = "Nivel ${viewModel.nivel} • ${viewModel.estadoAnimoTexto}",
+                        text = stringResource(R.string.masc_nivel, viewModel.nivel, stringResource(viewModel.estadoAnimoTexto)),
                         fontSize = 13.sp,
                         color = TextoGris
                     )
@@ -133,9 +136,9 @@ fun MascotaScreen(
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
                         text = if (rachaCompletadaHoy) {
-                            "Racha de hoy registrada ($diasRachaActual días seguidos)"
+                            stringResource(R.string.masc_racha_registrada, pluralStringResource(R.plurals.dias, diasRachaActual, diasRachaActual))
                         } else {
-                            "Completa tu racha de hoy"
+                            stringResource(R.string.masc_completa_racha)
                         },
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -145,7 +148,7 @@ fun MascotaScreen(
                     if (!rachaCompletadaHoy) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = "Ir a completar racha",
+                            contentDescription = stringResource(R.string.masc_ir_racha),
                             tint = NaranjaRacha,
                             modifier = Modifier.size(18.dp)
                         )
@@ -171,7 +174,7 @@ fun MascotaScreen(
                 shadowElevation = 2.dp
             ) {
                 Text(
-                    text = viewModel.mensajeReaccion,
+                    text = viewModel.mensajeReaccion.resolver(),
                     fontSize = 13.sp,
                     color = TextoOscuro,
                     fontWeight = FontWeight.Medium,
@@ -188,7 +191,7 @@ fun MascotaScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 BotonAccionMascota(
-                    titulo = "Alimentar",
+                    titulo = stringResource(R.string.masc_alimentar),
                     icono = Icons.Outlined.Restaurant,
                     fondoIcono = Color(0xFFFFE8D6),
                     tintIcono = Color(0xFFE07A5F),
@@ -196,7 +199,7 @@ fun MascotaScreen(
                     onClick = { mostrarAlimentar = true }
                 )
                 BotonAccionMascota(
-                    titulo = "Jugar",
+                    titulo = stringResource(R.string.masc_jugar),
                     icono = Icons.Outlined.SportsEsports,
                     fondoIcono = VerdeClaro,
                     tintIcono = VerdeLumi,
@@ -204,7 +207,7 @@ fun MascotaScreen(
                     onClick = { mostrarJugar = true }
                 )
                 BotonAccionMascota(
-                    titulo = "Estilo",
+                    titulo = stringResource(R.string.masc_estilo),
                     icono = Icons.Outlined.Palette,
                     fondoIcono = Color(0xFFE3E7FF),
                     tintIcono = Color(0xFF6B7AE8),
@@ -229,13 +232,13 @@ fun MascotaScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Estado de ${viewModel.nombreMascota}",
+                            text = stringResource(R.string.masc_estado_de, viewModel.nombreMascota),
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = TextoOscuro
                         )
                         Text(
-                            text = "XP ${viewModel.experiencia}/100",
+                            text = stringResource(R.string.masc_xp, viewModel.experiencia),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = VerdeLumi
@@ -245,7 +248,7 @@ fun MascotaScreen(
                     Spacer(modifier = Modifier.height(16.dp))
 
                     BarraEstadistica(
-                        nombre = "Energía / Saciedad",
+                        nombre = stringResource(R.string.masc_energia),
                         valor = viewModel.saciedad,
                         icono = Icons.Outlined.Bolt,
                         colorIcono = Color(0xFFE07A5F)
@@ -254,7 +257,7 @@ fun MascotaScreen(
                     Spacer(modifier = Modifier.height(14.dp))
 
                     BarraEstadistica(
-                        nombre = "Felicidad",
+                        nombre = stringResource(R.string.masc_felicidad),
                         valor = viewModel.felicidad,
                         icono = Icons.Outlined.SentimentSatisfied,
                         colorIcono = VerdeLumi
@@ -263,7 +266,7 @@ fun MascotaScreen(
                     Spacer(modifier = Modifier.height(14.dp))
 
                     BarraEstadistica(
-                        nombre = "Vínculo contigo",
+                        nombre = stringResource(R.string.masc_vinculo),
                         valor = viewModel.vinculo,
                         icono = Icons.Outlined.FavoriteBorder,
                         colorIcono = Color(0xFFE56B6F)
@@ -274,7 +277,7 @@ fun MascotaScreen(
             Spacer(modifier = Modifier.height(20.dp))
 
             BotonPrincipal(
-                texto = "Hablar con ${viewModel.nombreMascota}",
+                texto = stringResource(R.string.masc_hablar_con, viewModel.nombreMascota),
                 onClick = {
                     viewModel.registrarInteraccionDiaria()
                     onHablarClick()
@@ -293,7 +296,7 @@ fun MascotaScreen(
             shape = RoundedCornerShape(24.dp),
             title = {
                 Text(
-                    text = "Alimentar a ${viewModel.nombreMascota}",
+                    text = stringResource(R.string.masc_alimentar_a, viewModel.nombreMascota),
                     fontWeight = FontWeight.Bold,
                     color = TextoOscuro
                 )
@@ -301,7 +304,7 @@ fun MascotaScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Elige algo rico para recargar su energía:",
+                        text = stringResource(R.string.masc_elige_comida),
                         fontSize = 13.sp,
                         color = TextoGris
                     )
@@ -323,12 +326,12 @@ fun MascotaScreen(
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = comida.nombre,
+                                        text = stringResource(comida.nombre),
                                         fontWeight = FontWeight.SemiBold,
                                         color = TextoOscuro
                                     )
                                     Text(
-                                        text = "+${comida.energiaDelta}% energía • +${comida.felicidadDelta}% felicidad",
+                                        text = stringResource(R.string.masc_delta_comida, comida.energiaDelta, comida.felicidadDelta),
                                         fontSize = 12.sp,
                                         color = VerdeLumi
                                     )
@@ -340,7 +343,7 @@ fun MascotaScreen(
             },
             confirmButton = {
                 TextButton(onClick = { mostrarAlimentar = false }) {
-                    Text("Cerrar", color = TextoGris)
+                    Text(stringResource(R.string.cerrar), color = TextoGris)
                 }
             }
         )
@@ -620,14 +623,14 @@ private fun DialogoMiniJuegoMascota(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("Atrapa la luz ✨", fontWeight = FontWeight.Bold, color = TextoOscuro)
+                Text(stringResource(R.string.masc_atrapa_luz), fontWeight = FontWeight.Bold, color = TextoOscuro)
                 Text("${segundosRestantes}s", fontWeight = FontWeight.Bold, color = VerdeLumi)
             }
         },
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = "Toca las estrellas para jugar con $nombreMascota • Puntos: $puntos",
+                    text = stringResource(R.string.masc_toca_estrellas, nombreMascota, puntos),
                     fontSize = 13.sp,
                     color = TextoGris,
                     textAlign = TextAlign.Center
@@ -664,7 +667,7 @@ private fun DialogoMiniJuegoMascota(
         },
         confirmButton = {
             TextButton(onClick = { onJuegoTerminado(puntos) }) {
-                Text("Terminar", color = VerdeLumi, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.terminar), color = VerdeLumi, fontWeight = FontWeight.Bold)
             }
         }
     )
@@ -684,12 +687,12 @@ private fun DialogoPersonalizarMascota(
         containerColor = Color.White,
         shape = RoundedCornerShape(24.dp),
         title = {
-            Text("Personalizar mascota", fontWeight = FontWeight.Bold, color = TextoOscuro)
+            Text(stringResource(R.string.masc_personalizar), fontWeight = FontWeight.Bold, color = TextoOscuro)
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 CampoTexto(
-                    etiqueta = "NOMBRE DE TU MASCOTA",
+                    etiqueta = stringResource(R.string.masc_nombre_mayus),
                     valor = nombreTemp,
                     onValorChange = { nombreTemp = it },
                     placeholder = "Lumi",
@@ -697,7 +700,7 @@ private fun DialogoPersonalizarMascota(
                 )
 
                 Text(
-                    text = "COLOR DE AURA",
+                    text = stringResource(R.string.masc_color_aura),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = TextoGris
@@ -724,7 +727,7 @@ private fun DialogoPersonalizarMascota(
                 }
 
                 Text(
-                    text = "ACCESORIO",
+                    text = stringResource(R.string.masc_accesorio),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = TextoGris
@@ -739,7 +742,7 @@ private fun DialogoPersonalizarMascota(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
-                                text = acc.etiqueta,
+                                text = stringResource(acc.etiqueta),
                                 fontSize = 13.sp,
                                 fontWeight = if (seleccionado) FontWeight.Bold else FontWeight.Normal,
                                 color = TextoOscuro,
@@ -759,12 +762,12 @@ private fun DialogoPersonalizarMascota(
                 colors = ButtonDefaults.buttonColors(containerColor = VerdeLumi),
                 shape = RoundedCornerShape(50)
             ) {
-                Text("Guardar", color = Color.White)
+                Text(stringResource(R.string.guardar), color = Color.White)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancelar", color = TextoGris)
+                Text(stringResource(R.string.cancelar), color = TextoGris)
             }
         }
     )

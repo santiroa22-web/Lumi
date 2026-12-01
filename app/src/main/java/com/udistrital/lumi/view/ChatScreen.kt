@@ -1,5 +1,7 @@
 package com.udistrital.lumi.view
 
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -90,7 +92,7 @@ fun ChatScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = intentarSalir) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.volver))
                 }
                 Image(
                     painter = painterResource(id = R.drawable.lumi),
@@ -101,9 +103,9 @@ fun ChatScreen(
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Lumi", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = TextoOscuro)
+                    Text(stringResource(R.string.lumi), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = TextoOscuro)
                     Text(
-                        if (viewModel.conversacionActiva) "en conversación" else "espacio seguro",
+                        if (viewModel.conversacionActiva) stringResource(R.string.chat_en_conversacion) else stringResource(R.string.chat_espacio_seguro),
                         fontSize = 12.sp,
                         color = VerdeLumi
                     )
@@ -113,19 +115,19 @@ fun ChatScreen(
                         onClick = { dialogoFinalizar = false },
                         enabled = !viewModel.estaCargando
                     ) {
-                        Text("Finalizar", color = RojoSuave, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.chat_finalizar), color = RojoSuave, fontWeight = FontWeight.SemiBold)
                     }
                 } else {
-                    IconButton(onClick = { }) { Icon(Icons.Outlined.Info, contentDescription = "Información") }
+                    IconButton(onClick = { }) { Icon(Icons.Outlined.Info, contentDescription = stringResource(R.string.chat_info)) }
                 }
                 Box {
                     var menuAbierto by remember { mutableStateOf(false) }
                     IconButton(onClick = { menuAbierto = true }) {
-                        Icon(Icons.Default.MoreVert, contentDescription = "Más opciones")
+                        Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.chat_mas_opciones))
                     }
                     DropdownMenu(expanded = menuAbierto, onDismissRequest = { menuAbierto = false }) {
                         DropdownMenuItem(
-                            text = { Text("Solicitar acompañamiento psicológico") },
+                            text = { Text(stringResource(R.string.chat_solicitar)) },
                             leadingIcon = { Icon(Icons.Outlined.Psychology, contentDescription = null) },
                             onClick = {
                                 menuAbierto = false
@@ -133,7 +135,7 @@ fun ChatScreen(
                             }
                         )
                         DropdownMenuItem(
-                            text = { Text("Ver historial de acompañamiento") },
+                            text = { Text(stringResource(R.string.chat_ver_historial)) },
                             leadingIcon = { Icon(Icons.Outlined.History, contentDescription = null) },
                             onClick = {
                                 menuAbierto = false
@@ -168,7 +170,7 @@ fun ChatScreen(
         ) {
             item {
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Text("HOY", fontSize = 11.sp, color = TextoGris)
+                    Text(stringResource(R.string.hoy_mayus), fontSize = 11.sp, color = TextoGris)
                 }
             }
             items(viewModel.mensajes) { mensaje ->
@@ -188,7 +190,7 @@ fun ChatScreen(
                             modifier = Modifier.padding(vertical = 4.dp)
                         ) {
                             Text(
-                                text = "Lumi está pensando...",
+                                text = stringResource(R.string.chat_pensando),
                                 fontSize = 13.sp,
                                 color = TextoGris,
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
@@ -210,7 +212,7 @@ fun ChatScreen(
             TextField(
                 value = viewModel.textoNuevo,
                 onValueChange = { viewModel.onTextoChange(it) },
-                placeholder = { Text("Escribe un mensaje a Lumi", color = Color.LightGray) },
+                placeholder = { Text(stringResource(R.string.chat_placeholder), color = Color.LightGray) },
                 leadingIcon = { Icon(Icons.Outlined.EmojiEmotions, contentDescription = null, tint = TextoGris) },
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(50),
@@ -230,7 +232,7 @@ fun ChatScreen(
                 colors = IconButtonDefaults.filledIconButtonColors(containerColor = VerdeLumi),
                 enabled = !viewModel.estaCargando && viewModel.textoNuevo.isNotBlank() // Evita doble envíos
             ) {
-                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Enviar", tint = Color.White)
+                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.chat_enviar), tint = Color.White)
             }
         }
     }
@@ -238,11 +240,11 @@ fun ChatScreen(
     dialogoFinalizar?.let { salirDespues ->
         AlertDialog(
             onDismissRequest = { dialogoFinalizar = null },
-            title = { Text("¿Finalizar conversación?") },
+            title = { Text(stringResource(R.string.chat_dialogo_titulo)) },
             text = {
                 Text(
-                    if (salirDespues) "Si sales, la conversación se finalizará y quedará guardada en tu historial de acompañamiento."
-                    else "La conversación quedará guardada en tu historial de acompañamiento."
+                    if (salirDespues) stringResource(R.string.chat_dialogo_salir)
+                    else stringResource(R.string.chat_dialogo_guardar)
                 )
             },
             confirmButton = {
@@ -250,10 +252,10 @@ fun ChatScreen(
                     dialogoFinalizar = null
                     viewModel.finalizarConversacion()
                     if (salirDespues) onBackClick()
-                }) { Text(if (salirDespues) "Finalizar y salir" else "Finalizar", color = VerdeLumi) }
+                }) { Text(if (salirDespues) stringResource(R.string.chat_finalizar_salir) else stringResource(R.string.chat_finalizar), color = VerdeLumi) }
             },
             dismissButton = {
-                TextButton(onClick = { dialogoFinalizar = null }) { Text("Seguir conversando") }
+                TextButton(onClick = { dialogoFinalizar = null }) { Text(stringResource(R.string.chat_seguir)) }
             }
         )
     }
@@ -307,14 +309,14 @@ private fun PanelInicioConversacion(
         )
         Spacer(modifier = Modifier.height(20.dp))
         Text(
-            "Habla con Lumi",
+            stringResource(R.string.chat_habla_con_lumi),
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
             color = TextoOscuro
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            "Un espacio para contar cómo te sientes. Lumi te escucha y te acompaña con apoyo emocional.",
+            stringResource(R.string.chat_intro),
             fontSize = 14.sp,
             color = TextoGris,
             textAlign = TextAlign.Center,
@@ -324,12 +326,12 @@ private fun PanelInicioConversacion(
 
         FilaInfoInicio(
             icono = Icons.Outlined.ChatBubbleOutline,
-            texto = "Puedes finalizar la conversación cuando quieras."
+            texto = stringResource(R.string.chat_info_finalizar)
         )
         Spacer(modifier = Modifier.height(10.dp))
         FilaInfoInicio(
             icono = Icons.Outlined.Lock,
-            texto = "Lumi no reemplaza a un profesional. Si lo necesitas, puedes pedir acompañamiento psicológico."
+            texto = stringResource(R.string.chat_info_profesional)
         )
 
         if (resumenAnterior != null) {
@@ -339,12 +341,12 @@ private fun PanelInicioConversacion(
 
         Spacer(modifier = Modifier.height(32.dp))
         BotonPrincipal(
-            texto = if (resumenAnterior != null) "Iniciar nueva conversación" else "Iniciar conversación",
+            texto = if (resumenAnterior != null) stringResource(R.string.chat_iniciar_nueva) else stringResource(R.string.chat_iniciar),
             onClick = onIniciar
         )
         Spacer(modifier = Modifier.height(4.dp))
         TextButton(onClick = onVerHistorial) {
-            Text("Ver historial de acompañamiento", color = VerdeLumi)
+            Text(stringResource(R.string.chat_ver_historial), color = VerdeLumi)
         }
     }
 }
@@ -376,13 +378,17 @@ private fun TarjetaResumenConversacion(sesion: SesionConversacion) {
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Text(
-                "Conversación finalizada y guardada",
+                stringResource(R.string.chat_finalizada),
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 14.sp,
                 color = TextoOscuro
             )
             Text(
-                "${sesion.cantidadMensajesUsuario} mensajes tuyos · $minutos min",
+                stringResource(
+                    R.string.resumen_conversacion,
+                    pluralStringResource(R.plurals.mensajes_tuyos, sesion.cantidadMensajesUsuario, sesion.cantidadMensajesUsuario),
+                    minutos.toInt()
+                ),
                 fontSize = 12.sp,
                 color = TextoGris
             )

@@ -1,5 +1,8 @@
 package com.udistrital.lumi.view
 
+import com.udistrital.lumi.model.TextosDominio
+import com.udistrital.lumi.R
+import androidx.compose.ui.res.stringResource
 import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -70,6 +73,7 @@ fun CalendarioScreen(
         homeViewModel.nombreUsuario
     ) {
         viewModel.analizarRegistros(
+            context = context,
             historial = homeViewModel.historialAnimos,
             historialDetallado = homeViewModel.historialDetallado,
             diasRacha = homeViewModel.diasRacha,
@@ -92,13 +96,13 @@ fun CalendarioScreen(
             ) {
                 Column {
                     Text(
-                        text = "Calendario y Reportes",
+                        text = stringResource(R.string.cal_titulo),
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
                         color = TextoOscuro
                     )
                     Text(
-                        text = "Hoy: ${formatearFechaBonita(homeViewModel.fechaHoyIso)}",
+                        text = stringResource(R.string.cal_hoy, formatearFechaBonita(homeViewModel.fechaHoyIso)),
                         fontSize = 13.sp,
                         color = TextoGris
                     )
@@ -124,7 +128,7 @@ fun CalendarioScreen(
                         IconButton(onClick = { viewModel.mesAnterior() }) {
                             Icon(
                                 Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                                contentDescription = "Mes anterior",
+                                contentDescription = stringResource(R.string.cal_mes_anterior),
                                 tint = TextoOscuro
                             )
                         }
@@ -137,7 +141,7 @@ fun CalendarioScreen(
                         IconButton(onClick = { viewModel.mesSiguiente() }) {
                             Icon(
                                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                contentDescription = "Mes siguiente",
+                                contentDescription = stringResource(R.string.cal_mes_siguiente),
                                 tint = TextoOscuro
                             )
                         }
@@ -146,7 +150,8 @@ fun CalendarioScreen(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     // Cabecera días de la semana
-                    val diasSemana = listOf("L", "M", "X", "J", "V", "S", "D")
+                    // Iniciales de lunes a domingo en el idioma del teléfono
+                    val diasSemana = remember { inicialesSemana() }
                     Row(modifier = Modifier.fillMaxWidth()) {
                         diasSemana.forEach { d ->
                             Text(
@@ -193,19 +198,19 @@ fun CalendarioScreen(
                                 color = TextoOscuro
                             )
                             Text(
-                                text = "Estado: ${viewModel.etiquetaAnimo(animoDiaSeleccionado)}",
+                                text = stringResource(R.string.cal_estado, stringResource(viewModel.etiquetaAnimo(animoDiaSeleccionado))),
                                 fontSize = 12.sp,
                                 color = if (animoDiaSeleccionado != null) VerdeLumi else TextoGris
                             )
                             if (detalleDia != null) {
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
-                                    text = "Familia: ${detalleDia.relacionFamilia} • Compañía: ${detalleDia.compania}",
+                                    text = stringResource(R.string.cal_familia_compania, TextosDominio.texto(detalleDia.relacionFamilia), TextosDominio.texto(detalleDia.compania)),
                                     fontSize = 11.sp,
                                     color = TextoGris
                                 )
                                 Text(
-                                    text = "Estrés: ${detalleDia.nivelEstres} • Pausa activa: ${if (detalleDia.pausaCompletada) "Completada" else "Omitida"}",
+                                    text = stringResource(R.string.cal_estres_pausa, TextosDominio.texto(detalleDia.nivelEstres), stringResource(if (detalleDia.pausaCompletada) R.string.cal_completada else R.string.cal_omitida)),
                                     fontSize = 11.sp,
                                     color = TextoGris
                                 )
@@ -229,7 +234,7 @@ fun CalendarioScreen(
             // REPORTE DE ANÁLISIS EMOCIONAL (5 PUNTOS DEL MÓDULO)
             // ----------------------------------------------------------
             Text(
-                text = "Reporte de Bienestar y Patrones",
+                text = stringResource(R.string.cal_reporte_titulo),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = TextoOscuro
@@ -245,7 +250,7 @@ fun CalendarioScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "1. Análisis de registros, entorno y vínculos",
+                        text = stringResource(R.string.cal_sec1),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = TextoOscuro
@@ -257,17 +262,17 @@ fun CalendarioScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         CajaMetricaReporte(
-                            titulo = "Registros",
+                            titulo = stringResource(R.string.cal_registros),
                             valor = "${analisis.totalRegistros}",
                             modifier = Modifier.weight(1f)
                         )
                         CajaMetricaReporte(
-                            titulo = "Bienestar",
+                            titulo = stringResource(R.string.cal_bienestar),
                             valor = "${((analisis.promedioNumerico / 4f) * 100f).toInt()}%",
                             modifier = Modifier.weight(1f)
                         )
                         CajaMetricaReporte(
-                            titulo = "Predomina",
+                            titulo = stringResource(R.string.cal_predomina),
                             valor = analisis.estadoPredominante,
                             modifier = Modifier.weight(1.2f)
                         )
@@ -362,7 +367,7 @@ fun CalendarioScreen(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "2. Cambios detectados: ${analisis.tituloCambio}",
+                            text = stringResource(R.string.cal_sec2, analisis.tituloCambio),
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = TextoOscuro
@@ -397,7 +402,7 @@ fun CalendarioScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "3. Posibles patrones identificados",
+                            text = stringResource(R.string.cal_sec3),
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             color = TextoOscuro
@@ -435,7 +440,7 @@ fun CalendarioScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "4. Resumen de evolución",
+                        text = stringResource(R.string.cal_sec4),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = TextoOscuro
@@ -461,7 +466,7 @@ fun CalendarioScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "5. Recomendaciones de apoyo",
+                        text = stringResource(R.string.cal_sec5),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = TextoOscuro
@@ -520,7 +525,7 @@ fun CalendarioScreen(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Descargar PDF", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text(stringResource(R.string.cal_descargar), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 }
 
                 OutlinedButton(
@@ -545,7 +550,7 @@ fun CalendarioScreen(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Enviar correo", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = VerdeLumi)
+                    Text(stringResource(R.string.cal_enviar), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = VerdeLumi)
                 }
             }
 
@@ -562,7 +567,7 @@ fun CalendarioScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = msg,
+                            text = msg.resolver(),
                             fontSize = 12.sp,
                             color = TextoOscuro,
                             modifier = Modifier.weight(1f)
@@ -578,7 +583,7 @@ fun CalendarioScreen(
                                 } catch (_: Exception) {
                                 }
                             }) {
-                                Text("Abrir", color = VerdeLumi, fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.abrir), color = VerdeLumi, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -713,8 +718,21 @@ private fun colorPorAnimo(animo: Int): Color = when (animo) {
     else -> Color.Transparent
 }
 
+// Iniciales de lunes a domingo según el idioma (L M X J V S D / M T W T F S S)
+private fun inicialesSemana(): List<String> {
+    val locale = Locale.getDefault()
+    val formato = java.text.SimpleDateFormat("EEEEE", locale)
+    val cal = Calendar.getInstance().apply { set(Calendar.DAY_OF_WEEK, Calendar.MONDAY) }
+    return List(7) {
+        val letra = formato.format(cal.time).uppercase(locale)
+        cal.add(Calendar.DAY_OF_YEAR, 1)
+        letra
+    }
+}
+
 private fun formatearFechaBonita(fechaIso: String): String {
     val cal = HomeViewModel.parsearFechaIso(fechaIso)
-    val meses = listOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
-    return "${cal.get(Calendar.DAY_OF_MONTH)} ${meses[cal.get(Calendar.MONTH)]} ${cal.get(Calendar.YEAR)}"
+    // Formato corto según el idioma del teléfono ("30 nov 2026" / "Nov 30, 2026")
+    return java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM, Locale.getDefault())
+        .format(cal.time)
 }

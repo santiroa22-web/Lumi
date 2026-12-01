@@ -1,5 +1,6 @@
 package com.udistrital.lumi.view
 
+import androidx.compose.ui.res.stringResource
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -54,18 +55,18 @@ fun DiarioScreen(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBackClick) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = TextoOscuro)
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.volver), tint = TextoOscuro)
                 }
                 Spacer(modifier = Modifier.width(4.dp))
                 Column {
                     Text(
-                        text = "Mi Bloc de Gratitud",
+                        text = stringResource(R.string.diario_titulo),
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
                         color = TextoOscuro
                     )
                     Text(
-                        text = "Escribe libremente lo que agradeces hoy",
+                        text = stringResource(R.string.diario_subtitulo),
                         fontSize = 12.sp,
                         color = TextoGris
                     )
@@ -75,9 +76,9 @@ fun DiarioScreen(
             Button(
                 onClick = {
                     if (viewModel.guardarNota()) {
-                        Toast.makeText(context, "Nota guardada en tu diario ✨", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(R.string.diario_nota_guardada), Toast.LENGTH_SHORT).show()
                     } else {
-                        Toast.makeText(context, "Escribe algo antes de guardar", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(R.string.diario_escribe_algo), Toast.LENGTH_SHORT).show()
                     }
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = VerdeLumi),
@@ -86,7 +87,7 @@ fun DiarioScreen(
             ) {
                 Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("Guardar", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text(stringResource(R.string.guardar), fontWeight = FontWeight.Bold, fontSize = 13.sp)
             }
         }
 
@@ -103,14 +104,14 @@ fun DiarioScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Image(
                         painter = painterResource(id = R.drawable.lumi),
-                        contentDescription = "Lumi",
+                        contentDescription = stringResource(R.string.lumi),
                         modifier = Modifier
                             .size(28.dp)
                             .clip(CircleShape)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Espacio seguro • Nueva nota",
+                        text = stringResource(R.string.diario_espacio),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = VerdeLumi
@@ -125,7 +126,7 @@ fun DiarioScreen(
                     onValueChange = viewModel::onTituloChange,
                     placeholder = {
                         Text(
-                            "Título (opcional)...",
+                            stringResource(R.string.diario_titulo_placeholder),
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             color = TextoGris.copy(alpha = 0.6f)
@@ -152,7 +153,7 @@ fun DiarioScreen(
                     onValueChange = viewModel::onContenidoChange,
                     placeholder = {
                         Text(
-                            "Hoy me siento agradecido por...\nEscribe aquí tus pensamientos, momentos buenos o cosas que te dieron paz hoy.",
+                            stringResource(R.string.diario_contenido_placeholder),
                             fontSize = 15.sp,
                             color = TextoGris.copy(alpha = 0.7f),
                             lineHeight = 22.sp
@@ -185,7 +186,7 @@ fun DiarioScreen(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = "Mis apuntes (${viewModel.notas.size})",
+                text = stringResource(R.string.diario_mis_apuntes, viewModel.notas.size),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = TextoOscuro
@@ -230,13 +231,13 @@ private fun TarjetaNotaBloc(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = nota.titulo,
+                        text = nota.titulo.resolver(),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = TextoOscuro
                     )
                     Text(
-                        text = nota.fecha,
+                        text = nota.fecha.resolver(),
                         fontSize = 11.sp,
                         color = VerdeLumi,
                         fontWeight = FontWeight.Medium
@@ -248,7 +249,7 @@ private fun TarjetaNotaBloc(
                 ) {
                     Icon(
                         Icons.Default.DeleteOutline,
-                        contentDescription = "Eliminar nota",
+                        contentDescription = stringResource(R.string.diario_eliminar),
                         tint = TextoGris,
                         modifier = Modifier.size(18.dp)
                     )
@@ -256,7 +257,7 @@ private fun TarjetaNotaBloc(
             }
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = nota.contenido,
+                text = nota.contenido.resolver(),
                 fontSize = 14.sp,
                 color = TextoOscuro.copy(alpha = 0.85f),
                 lineHeight = 20.sp

@@ -12,7 +12,9 @@ data class DiaSemana(
 data class MensajeChat(
     val texto: String,
     val esDeLumi: Boolean,
-    val hora: String
+    val hora: String,
+    // Mensaje de error local (no se envía a la IA ni se guarda en el historial)
+    val esError: Boolean = false
 )
 
 object DatosDePrueba {

@@ -1,5 +1,7 @@
 package com.udistrital.lumi.viewmodel
 
+import com.udistrital.lumi.model.TextoUi
+import com.udistrital.lumi.R
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -238,28 +240,33 @@ class HomeViewModel : ViewModel() {
         }
     }
 
-    val mensajeLumi: String
+    val mensajeLumi: TextoUi
         get() = when {
             rachaPerdida && !checkInCompletadoHoy ->
-                "¡No pasa nada, $nombreUsuario! Pasó más de un día sin registro y la racha volvió a 0, pero hoy es un buen momento para volver a empezar 💪"
+                TextoUi.de(R.string.home_msg_racha_perdida, nombreUsuario)
             !checkInCompletadoHoy && diasRacha == 0 ->
-                "¡Hola $nombreUsuario! Haz tu registro emocional de hoy para iniciar tu racha en Lumi 🔥"
+                TextoUi.de(R.string.home_msg_iniciar, nombreUsuario)
             !checkInCompletadoHoy ->
-                "¡Hola $nombreUsuario! Tu racha de $diasRacha días te espera. Completa tu registro de hoy para mantener la llama encendida 🔥"
+                TextoUi.de(
+                    R.string.home_msg_te_espera,
+                    nombreUsuario,
+                    TextoUi.plural(R.plurals.dias, diasRacha, diasRacha)
+                )
             animoSeleccionado != null && animoSeleccionado!! <= 1 ->
-                "Gracias por contarme cómo te sientes hoy, $nombreUsuario. Recuerda que puedes hacer una pausa de respiración o escribir en tu diario 💚"
+                TextoUi.de(R.string.home_msg_gracias, nombreUsuario)
             else ->
-                "¡Racha del día completada, $nombreUsuario! Tu emoción y respuestas de hoy ya quedaron registradas ✨"
+                TextoUi.de(R.string.home_msg_completada, nombreUsuario)
         }
 
-    val consejoDelDia: Pair<String, String>
+    // (título, subtítulo) como ids de recursos
+    val consejoDelDia: Pair<Int, Int>
         get() = when {
             animoSeleccionado != null && animoSeleccionado!! <= 1 ->
-                "Inhala en 4 segundos, sostén 3 y exhala en 4. Baja el ritmo un momento." to "Calma tu sistema nervioso al instante."
+                R.string.consejo_bajo to R.string.consejo_bajo_sub
             animoSeleccionado != null && animoSeleccionado!! >= 4 ->
-                "Aprovecha esta buena energía para escribir 3 cosas por las que te sientas agradecido hoy." to "Refuerza tu bienestar emocional."
+                R.string.consejo_alto to R.string.consejo_alto_sub
             else ->
-                "Tómate 5 minutos para respirar profundamente antes de empezar tu siguiente tarea." to "Reduce el estrés instantáneamente."
+                R.string.consejo_normal to R.string.consejo_normal_sub
         }
 
     fun seleccionarAnimo(
@@ -305,7 +312,7 @@ class HomeViewModel : ViewModel() {
         mostrarDetalleRacha = !mostrarDetalleRacha
     }
 
-    fun simularNuevoDiaParaDemo(): String {
+    fun simularNuevoDiaParaDemo(): TextoUi {
         val ctx = appContext
         val cal = parsearFechaIso(fechaHoyIso)
         cal.add(Calendar.DAY_OF_YEAR, -1)
@@ -330,7 +337,7 @@ class HomeViewModel : ViewModel() {
                         .putInt("dias_racha", diasRacha)
                         .apply()
                 }
-                "Demo: Nuevo día disponible (racha actual: $diasRacha)"
+                TextoUi.de(R.string.demo_nuevo_dia, diasRacha)
             }
             !rachaPerdida -> {
                 rachaPerdida = true
@@ -342,7 +349,7 @@ class HomeViewModel : ViewModel() {
                         .putInt("dias_racha", 0)
                         .apply()
                 }
-                "Demo: Pasaron +24h sin registro → Racha en 0"
+                TextoUi.de(R.string.demo_racha_cero)
             }
             else -> {
                 rachaPerdida = false
@@ -354,7 +361,7 @@ class HomeViewModel : ViewModel() {
                         .putInt("dias_racha", 1)
                         .apply()
                 }
-                "Demo: Listo para iniciar nueva racha hoy"
+                TextoUi.de(R.string.demo_listo)
             }
         }
     }
@@ -388,16 +395,9 @@ class HomeViewModel : ViewModel() {
             cal.add(Calendar.DAY_OF_YEAR, -8)
             val lista = mutableListOf<String>()
             repeat(14) {
-                val letra = when (cal.get(Calendar.DAY_OF_WEEK)) {
-                    Calendar.MONDAY -> "L"
-                    Calendar.TUESDAY -> "M"
-                    Calendar.WEDNESDAY -> "X"
-                    Calendar.THURSDAY -> "J"
-                    Calendar.FRIDAY -> "V"
-                    Calendar.SATURDAY -> "S"
-                    Calendar.SUNDAY -> "D"
-                    else -> "D"
-                }
+                // Inicial del día según el idioma del teléfono (L M X J V S D / M T W T F S S)
+                val letra = SimpleDateFormat("EEEEE", Locale.getDefault()).format(cal.time)
+                    .uppercase(Locale.getDefault())
                 lista.add(letra)
                 cal.add(Calendar.DAY_OF_YEAR, 1)
             }

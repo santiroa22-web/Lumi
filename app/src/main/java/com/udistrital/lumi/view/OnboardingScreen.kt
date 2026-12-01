@@ -1,5 +1,6 @@
 package com.udistrital.lumi.view
 
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -68,14 +69,14 @@ fun OnboardingScreen(
             Spacer(modifier = Modifier.height(48.dp))
 
             Text(
-                text = "Bienvenid@",
+                text = stringResource(R.string.onb_bienvenido),
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Bold,
                 color = colorTextoOscuro
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "¡Vamos a conocerte mejor! ",
+                text = stringResource(R.string.onb_conocerte),
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
                 color = colorTextoOscuro
@@ -90,7 +91,7 @@ fun OnboardingScreen(
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.lumi),
-                    contentDescription = "Mascota Lumi",
+                    contentDescription = stringResource(R.string.onb_mascota),
                     modifier = Modifier
                         .size(72.dp)
                         .clip(CircleShape)
@@ -105,7 +106,7 @@ fun OnboardingScreen(
                     modifier = Modifier.weight(1f)
                 ) {
                     Text(
-                        text = "Soy Lumi! Para acompañarte mejor, cuéntame un poco sobre ti",
+                        text = stringResource(R.string.onb_soy_lumi),
                         fontSize = 13.sp,
                         color = Color(0xFF555555),
                         lineHeight = 18.sp,
@@ -118,7 +119,7 @@ fun OnboardingScreen(
 
             // ¿A qué te dedicas actualmente?
             Text(
-                text = "¿A qué te dedicas actualmente?",
+                text = stringResource(R.string.onb_dedicas),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = colorTextoOscuro
@@ -127,7 +128,7 @@ fun OnboardingScreen(
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OptionGridCard(
-                    title = "Estudio",
+                    title = stringResource(R.string.onb_estudio),
                     icon = Icons.Default.School,
                     isSelected = selectedOcupacion == "Estudio",
                     modifier = Modifier.weight(1f),
@@ -136,7 +137,7 @@ fun OnboardingScreen(
                 ) { selectedOcupacion = "Estudio" }
 
                 OptionGridCard(
-                    title = "Trabajo",
+                    title = stringResource(R.string.onb_trabajo),
                     icon = Icons.Default.Work,
                     isSelected = selectedOcupacion == "Trabajo",
                     modifier = Modifier.weight(1f),
@@ -149,7 +150,7 @@ fun OnboardingScreen(
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OptionGridCard(
-                    title = "Estudio y\nTrabajo",
+                    title = stringResource(R.string.onb_estudio_trabajo),
                     icon = Icons.Default.Bolt,
                     isSelected = selectedOcupacion == "Estudio y Trabajo",
                     modifier = Modifier.weight(1f),
@@ -158,7 +159,7 @@ fun OnboardingScreen(
                 ) { selectedOcupacion = "Estudio y Trabajo" }
 
                 OptionGridCard(
-                    title = "Otro",
+                    title = stringResource(R.string.dom_otro),
                     icon = Icons.Default.AutoAwesome,
                     isSelected = selectedOcupacion == "Otro",
                     modifier = Modifier.weight(1f),
@@ -171,7 +172,7 @@ fun OnboardingScreen(
 
             // ¿Cómo es tu entorno cercano?
             Text(
-                text = "¿Cómo es tu entorno cercano?",
+                text = stringResource(R.string.onb_entorno),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = colorTextoOscuro
@@ -180,7 +181,7 @@ fun OnboardingScreen(
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OptionGridCard(
-                    title = "Tengo pareja",
+                    title = stringResource(R.string.onb_pareja),
                     icon = Icons.Default.FavoriteBorder,
                     isSelected = selectedEntorno == "Tengo pareja",
                     modifier = Modifier.weight(1f),
@@ -189,7 +190,7 @@ fun OnboardingScreen(
                 ) { selectedEntorno = "Tengo pareja" }
 
                 OptionGridCard(
-                    title = "Vivo con familia",
+                    title = stringResource(R.string.onb_familia),
                     icon = Icons.Default.PeopleOutline,
                     isSelected = selectedEntorno == "Vivo con familia",
                     modifier = Modifier.weight(1f),
@@ -202,7 +203,7 @@ fun OnboardingScreen(
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OptionGridCard(
-                    title = "Vivo solo/a",
+                    title = stringResource(R.string.onb_solo),
                     icon = Icons.Default.Home,
                     isSelected = selectedEntorno == "Vivo solo/a",
                     modifier = Modifier.weight(1f),
@@ -211,7 +212,7 @@ fun OnboardingScreen(
                 ) { selectedEntorno = "Vivo solo/a" }
 
                 OptionGridCard(
-                    title = "Tengo\nmascotas",
+                    title = stringResource(R.string.onb_mascotas),
                     icon = Icons.Default.Pets,
                     isSelected = selectedEntorno == "Tengo mascotas",
                     modifier = Modifier.weight(1f),
@@ -224,7 +225,7 @@ fun OnboardingScreen(
 
             // ¿Qué te gustaría cuidar más?
             Text(
-                text = "¿Qué te gustaría cuidar más?",
+                text = stringResource(R.string.onb_cuidar),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = colorTextoOscuro
@@ -232,7 +233,7 @@ fun OnboardingScreen(
             Spacer(modifier = Modifier.height(14.dp))
 
             OptionRowCard(
-                title = "Manejo del estrés",
+                title = stringResource(R.string.dom_meta_estres),
                 icon = Icons.Default.Air,
                 isSelected = selectedCuidado == "Manejo del estrés",
                 colorPrimario = colorPrimario,
@@ -242,7 +243,7 @@ fun OnboardingScreen(
             Spacer(modifier = Modifier.height(12.dp))
 
             OptionRowCard(
-                title = "Relaciones",
+                title = stringResource(R.string.dom_meta_relaciones),
                 icon = Icons.Default.PeopleOutline,
                 isSelected = selectedCuidado == "Relaciones",
                 colorPrimario = colorPrimario,
@@ -252,7 +253,7 @@ fun OnboardingScreen(
             Spacer(modifier = Modifier.height(12.dp))
 
             OptionRowCard(
-                title = "Motivación",
+                title = stringResource(R.string.dom_meta_motivacion),
                 icon = Icons.Default.Bolt,
                 isSelected = selectedCuidado == "Motivación",
                 colorPrimario = colorPrimario,
@@ -262,7 +263,7 @@ fun OnboardingScreen(
             Spacer(modifier = Modifier.height(12.dp))
 
             OptionRowCard(
-                title = "Sueño",
+                title = stringResource(R.string.dom_meta_sueno),
                 icon = Icons.Default.NightsStay,
                 isSelected = selectedCuidado == "Sueño",
                 colorPrimario = colorPrimario,
@@ -283,7 +284,7 @@ fun OnboardingScreen(
             // Antes el boton siempre se veia gris aunque ya se hubiera respondido todo.
             // Ahora se activa cuando el usuario responde las 3 preguntas.
             BotonPrincipal(
-                texto = "Comenzar la experiencia",
+                texto = stringResource(R.string.onb_comenzar),
                 onClick = onFinishOnboarding,
                 habilitado = todoRespondido
             )

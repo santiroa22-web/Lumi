@@ -1,5 +1,7 @@
 package com.udistrital.lumi.view
 
+import com.udistrital.lumi.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -33,7 +35,7 @@ fun OlvidoContrasenaScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             Icon(
                 imageVector = Icons.Default.ArrowBack,
-                contentDescription = "Volver",
+                contentDescription = stringResource(R.string.volver),
                 modifier = Modifier.size(28.dp).clickable { onBackClick() },
                 tint = TextoOscuro
             )
@@ -41,7 +43,7 @@ fun OlvidoContrasenaScreen(
             Spacer(modifier = Modifier.height(32.dp))
 
             Text(
-                text = "Recuperar\nCuenta",
+                text = stringResource(R.string.olvido_titulo),
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Bold,
                 color = TextoOscuro,
@@ -50,7 +52,7 @@ fun OlvidoContrasenaScreen(
             )
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = "Ingresa tu correo electrónico y te enviaremos un enlace seguro para restablecer tu contraseña.",
+                text = stringResource(R.string.olvido_descripcion),
                 fontSize = 14.sp,
                 color = TextoGris,
                 textAlign = TextAlign.Center,
@@ -70,10 +72,10 @@ fun OlvidoContrasenaScreen(
             Spacer(modifier = Modifier.height(48.dp))
 
             CampoTexto(
-                etiqueta = "CORREO ELECTRÓNICO",
+                etiqueta = stringResource(R.string.campo_correo_mayus),
                 valor = viewModel.correo,
                 onValorChange = { viewModel.correo = it },
-                placeholder = "correo@ejemplo.com",
+                placeholder = stringResource(R.string.olvido_placeholder),
                 icono = Icons.Default.Email,
                 tipoTeclado = KeyboardType.Email
             )
@@ -81,7 +83,7 @@ fun OlvidoContrasenaScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             BotonPrincipal(
-                texto = "Enviar Enlace",
+                texto = stringResource(R.string.olvido_enviar),
                 onClick = {
                     viewModel.enviarEnlaceRecuperacion(
                         onExito = onNavigateNext,

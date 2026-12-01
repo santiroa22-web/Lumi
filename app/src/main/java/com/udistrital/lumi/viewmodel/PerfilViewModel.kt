@@ -1,5 +1,7 @@
 package com.udistrital.lumi.viewmodel
 
+import com.udistrital.lumi.R
+import com.udistrital.lumi.model.TextoUi
 import android.util.Patterns
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -15,15 +17,15 @@ class PerfilViewmodel : ViewModel() {
     private val auth = FirebaseAuth.getInstance()
 
     var nombreUsuario by mutableStateOf("Usuario")
-    var rolUsuario by mutableStateOf("Estudiante • Cuenta Activa")
+    val rolUsuario: TextoUi = TextoUi.de(R.string.perfil_rol)
     var correoActual by mutableStateOf("")
 
     // Cambiar correo
     var nuevoCorreoInput by mutableStateOf("")
     var contrasenaCorreoInput by mutableStateOf("")
     var cargandoCorreo by mutableStateOf(false)
-    var errorCorreo by mutableStateOf<String?>(null)
-    var mensajeExitoCorreo by mutableStateOf<String?>(null)
+    var errorCorreo by mutableStateOf<TextoUi?>(null)
+    var mensajeExitoCorreo by mutableStateOf<TextoUi?>(null)
 
     // Mis metas
     val metasSeleccionadas = mutableStateListOf("Manejo del estrés", "Relaciones")
@@ -32,7 +34,7 @@ class PerfilViewmodel : ViewModel() {
     var contrasenaEliminarInput by mutableStateOf("")
     var entiendeConsecuencias by mutableStateOf(false)
     var cargandoEliminar by mutableStateOf(false)
-    var errorEliminar by mutableStateOf<String?>(null)
+    var errorEliminar by mutableStateOf<TextoUi?>(null)
 
     private val authListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
         val user = firebaseAuth.currentUser
@@ -75,22 +77,22 @@ class PerfilViewmodel : ViewModel() {
         val nuevoCorreo = nuevoCorreoInput.trim()
 
         if (user == null || emailActual.isNullOrBlank()) {
-            errorCorreo = "No hay una sesión activa."
+            errorCorreo = TextoUi.de(R.string.perfil_err_sesion)
             return
         }
 
         if (nuevoCorreo.isBlank() || !Patterns.EMAIL_ADDRESS.matcher(nuevoCorreo).matches()) {
-            errorCorreo = "Ingresa un correo electrónico válido."
+            errorCorreo = TextoUi.de(R.string.perfil_err_correo_valido)
             return
         }
 
         if (nuevoCorreo.equals(emailActual, ignoreCase = true)) {
-            errorCorreo = "El nuevo correo debe ser diferente al actual."
+            errorCorreo = TextoUi.de(R.string.perfil_err_correo_igual)
             return
         }
 
         if (contrasenaCorreoInput.isBlank()) {
-            errorCorreo = "Ingresa tu contraseña actual."
+            errorCorreo = TextoUi.de(R.string.perfil_err_contrasena_actual)
             return
         }
 
@@ -108,19 +110,19 @@ class PerfilViewmodel : ViewModel() {
                         correoActual = nuevoCorreo
                         nuevoCorreoInput = ""
                         contrasenaCorreoInput = ""
-                        mensajeExitoCorreo = "Te enviamos un enlace de confirmación a $nuevoCorreo. Ábrelo para completar el cambio."
+                        mensajeExitoCorreo = TextoUi.de(R.string.perfil_exito_correo, nuevoCorreo)
                     }
                     .addOnFailureListener { e ->
                         cargandoCorreo = false
                         errorCorreo = when (e) {
-                            is FirebaseAuthUserCollisionException -> "Ese correo ya está registrado en otra cuenta."
-                            else -> "No se pudo actualizar el correo: ${e.localizedMessage}"
+                            is FirebaseAuthUserCollisionException -> TextoUi.de(R.string.perfil_err_correo_registrado)
+                            else -> TextoUi.de(R.string.perfil_err_actualizar, e.localizedMessage ?: "")
                         }
                     }
             }
             .addOnFailureListener {
                 cargandoCorreo = false
-                errorCorreo = "La contraseña actual es incorrecta."
+                errorCorreo = TextoUi.de(R.string.perfil_err_contrasena_incorrecta)
             }
     }
 
@@ -129,12 +131,12 @@ class PerfilViewmodel : ViewModel() {
         val email = user?.email
 
         if (user == null || email.isNullOrBlank()) {
-            errorEliminar = "No hay una sesión activa."
+            errorEliminar = TextoUi.de(R.string.perfil_err_sesion)
             return
         }
 
         if (!entiendeConsecuencias || contrasenaEliminarInput.isBlank()) {
-            errorEliminar = "Ingresa tu contraseña y confirma las consecuencias."
+            errorEliminar = TextoUi.de(R.string.perfil_err_confirmar)
             return
         }
 
@@ -155,12 +157,12 @@ class PerfilViewmodel : ViewModel() {
                     }
                     .addOnFailureListener { e ->
                         cargandoEliminar = false
-                        errorEliminar = "No se pudo eliminar la cuenta: ${e.localizedMessage}"
+                        errorEliminar = TextoUi.de(R.string.perfil_err_eliminar, e.localizedMessage ?: "")
                     }
             }
             .addOnFailureListener {
                 cargandoEliminar = false
-                errorEliminar = "La contraseña actual es incorrecta."
+                errorEliminar = TextoUi.de(R.string.perfil_err_contrasena_incorrecta)
             }
     }
 

@@ -1,5 +1,8 @@
 package com.udistrital.lumi.model.components
 
+import androidx.compose.ui.res.pluralStringResource
+import com.udistrital.lumi.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -165,7 +168,7 @@ fun ChipRacha(dias: Int) {
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(4.dp))
-            Text("$dias días", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = VerdeLumi)
+            Text(pluralStringResource(R.plurals.dias, dias, dias), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = VerdeLumi)
         }
     }
 }
@@ -186,7 +189,13 @@ fun SelectorAnimo(
     seleccionado: Int?,
     onSeleccion: (Int) -> Unit
 ) {
-    val etiquetas = listOf("MAL", "BAJO", "NEUTRAL", "BIEN", "GENIAL")
+    val etiquetas = listOf(
+        stringResource(R.string.animo_mal_mayus),
+        stringResource(R.string.animo_bajo_mayus),
+        stringResource(R.string.animo_neutral_mayus),
+        stringResource(R.string.animo_bien_mayus),
+        stringResource(R.string.animo_genial_mayus)
+    )
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween
@@ -231,7 +240,7 @@ fun EncabezadoCheckIn(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onCerrar) {
-                Icon(Icons.Default.Close, contentDescription = "Cerrar", tint = TextoOscuro)
+                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.cerrar), tint = TextoOscuro)
             }
             Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 if (titulo != null) {
@@ -245,7 +254,7 @@ fun EncabezadoCheckIn(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text("PASO $paso DE $totalPasos", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = VerdeLumi)
+            Text(stringResource(R.string.paso_de, paso, totalPasos), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = VerdeLumi)
             Text("${paso * 100 / totalPasos}%", fontSize = 12.sp, color = TextoGris)
         }
         Spacer(modifier = Modifier.height(6.dp))
@@ -325,7 +334,7 @@ fun EncabezadoVolver(onVolver: () -> Unit) {
         IconButton(onClick = onVolver) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Volver",
+                contentDescription = stringResource(R.string.volver),
                 tint = TextoOscuro
             )
         }

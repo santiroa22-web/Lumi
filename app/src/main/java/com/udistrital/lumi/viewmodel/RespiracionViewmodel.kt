@@ -1,5 +1,7 @@
 package com.udistrital.lumi.viewmodel
 
+import com.udistrital.lumi.R
+import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -11,12 +13,17 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-enum class FaseRespiracion(val titulo: String, val subtitulo: String, val segundos: Int, val escalaObjetivo: Float) {
-    LISTO("¿Listo para pausar?", "Toma un momento solo para ti", 0, 0.55f),
-    INHALA("Inhala profundo...", "Llena tus pulmones despacio por la nariz", 4, 1.0f),
-    SOSTEN("Sostén el aire...", "Siente la calma en tu pecho", 3, 1.0f),
-    EXHALA("Exhala suave...", "Suelta toda la tensión por la boca", 4, 0.50f),
-    COMPLETADO("¡Lo hiciste increíble!", "Tu mente y tu cuerpo te lo agradecen", 0, 0.75f)
+enum class FaseRespiracion(
+    @StringRes val titulo: Int,
+    @StringRes val subtitulo: Int,
+    val segundos: Int,
+    val escalaObjetivo: Float
+) {
+    LISTO(R.string.resp_listo, R.string.resp_listo_sub, 0, 0.55f),
+    INHALA(R.string.resp_inhala, R.string.resp_inhala_sub, 4, 1.0f),
+    SOSTEN(R.string.resp_sosten, R.string.resp_sosten_sub, 3, 1.0f),
+    EXHALA(R.string.resp_exhala, R.string.resp_exhala_sub, 4, 0.50f),
+    COMPLETADO(R.string.resp_completado, R.string.resp_completado_sub, 0, 0.75f)
 }
 
 class RespiracionViewModel : ViewModel() {
@@ -41,9 +48,9 @@ class RespiracionViewModel : ViewModel() {
     private var timerJob: Job? = null
 
     private val mensajesFinalesLumi = listOf(
-        "¡Muy bien! Mantén la calma, recuerda que Lumi te acompaña en tu proceso. Un paso a la vez, todo va a estar bien 🌿",
-        "Respira hondo y suelta lo que no puedes controlar hoy. Aquí estoy contigo en cada paso de tu camino 💚",
-        "¡Excelente pausa! Tu bienestar es prioridad. Recuerda que Lumi siempre está aquí para acompañarte y escucharte ✨"
+        R.string.resp_final_1,
+        R.string.resp_final_2,
+        R.string.resp_final_3
     )
 
     var mensajeFinalElegido by mutableStateOf(mensajesFinalesLumi.first())

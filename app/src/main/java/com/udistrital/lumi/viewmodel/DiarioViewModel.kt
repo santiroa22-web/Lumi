@@ -1,5 +1,7 @@
 package com.udistrital.lumi.viewmodel
 
+import com.udistrital.lumi.R
+import com.udistrital.lumi.model.TextoUi
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -9,11 +11,13 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+// Título, contenido y fecha como TextoUi: las notas de ejemplo se traducen y las del
+// usuario se guardan tal como las escribió (TextoUi.Literal)
 data class NotaDiario(
     val id: Long,
-    val titulo: String,
-    val contenido: String,
-    val fecha: String
+    val titulo: TextoUi,
+    val contenido: TextoUi,
+    val fecha: TextoUi
 )
 
 class DiarioViewModel : ViewModel() {
@@ -28,15 +32,15 @@ class DiarioViewModel : ViewModel() {
     val notas = mutableStateListOf(
         NotaDiario(
             id = 1L,
-            titulo = "Un respiro entre clases",
-            contenido = "Hoy logré terminar el avance de la app con el equipo y me tomé un café tranquilo antes de volver a casa.",
-            fecha = "Ayer • 07:15 p. m."
+            titulo = TextoUi.de(R.string.diario_ej1_titulo),
+            contenido = TextoUi.de(R.string.diario_ej1_contenido),
+            fecha = TextoUi.de(R.string.diario_ej1_fecha)
         ),
         NotaDiario(
             id = 2L,
-            titulo = "Pequeños logros",
-            contenido = "Agradezco tener personas que me apoyan cuando el semestre se pone pesado.",
-            fecha = "15 nov • 09:30 p. m."
+            titulo = TextoUi.de(R.string.diario_ej2_titulo),
+            contenido = TextoUi.de(R.string.diario_ej2_contenido),
+            fecha = TextoUi.de(R.string.diario_ej2_fecha)
         )
     )
 
@@ -51,16 +55,19 @@ class DiarioViewModel : ViewModel() {
     fun guardarNota(): Boolean {
         if (contenidoActual.isBlank()) return false
 
-        val tituloFinal = tituloActual.trim().ifEmpty { "Nota de gratitud" }
-        val sdf = SimpleDateFormat("dd MMM • hh:mm a", Locale.getDefault())
+        val tituloFinal = tituloActual.trim()
+            .takeIf { it.isNotEmpty() }
+            ?.let { TextoUi.Literal(it) }
+            ?: TextoUi.de(R.string.diario_nota_defecto)
+        val sdf = SimpleDateFormat("hh:mm a", Locale.getDefault())
 
         notas.add(
             0,
             NotaDiario(
                 id = System.currentTimeMillis(),
                 titulo = tituloFinal,
-                contenido = contenidoActual.trim(),
-                fecha = "Hoy • ${sdf.format(Date()).substringAfter("• ")}"
+                contenido = TextoUi.Literal(contenidoActual.trim()),
+                fecha = TextoUi.de(R.string.diario_hoy_hora, sdf.format(Date()))
             )
         )
 
