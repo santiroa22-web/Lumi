@@ -1,5 +1,6 @@
 package com.udistrital.lumi.view
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -32,9 +33,11 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.udistrital.lumi.R
 import com.udistrital.lumi.model.MensajeChat
+import com.udistrital.lumi.model.SesionConversacion
 import com.udistrital.lumi.model.components.BotonPrincipal
 import com.udistrital.lumi.model.theme.VerdeClaro
 import com.udistrital.lumi.model.theme.GrisFondo
+import com.udistrital.lumi.model.theme.RojoSuave
 import com.udistrital.lumi.model.theme.TextoGris
 import com.udistrital.lumi.model.theme.TextoOscuro
 import com.udistrital.lumi.model.theme.VerdeLumi
@@ -49,9 +52,23 @@ fun ChatScreen(
 ) {
     val estadoLista = rememberLazyListState()
 
+    // Diálogo para finalizar: salirDespues = true cuando se pidió desde "Volver"
+    var dialogoFinalizar by remember { mutableStateOf<Boolean?>(null) }
+
+    val intentarSalir: () -> Unit = {
+        if (viewModel.conversacionActiva && viewModel.tieneMensajesDelUsuario) {
+            dialogoFinalizar = true
+        } else {
+            onBackClick()
+        }
+    }
+    BackHandler(enabled = viewModel.conversacionActiva && viewModel.tieneMensajesDelUsuario) {
+        dialogoFinalizar = true
+    }
+
     // Cada vez que se agrega un mensaje O cambia el estado de carga, hace scroll al final
     LaunchedEffect(viewModel.mensajes.size, viewModel.estaCargando) {
-        if (viewModel.mensajes.isNotEmpty() || viewModel.estaCargando) {
+        if (viewModel.conversacionActiva && (viewModel.mensajes.isNotEmpty() || viewModel.estaCargando)) {
             estadoLista.animateScrollToItem(viewModel.mensajes.size + if (viewModel.estaCargando) 0 else -1)
         }
     }
@@ -70,7 +87,7 @@ fun ChatScreen(
                     .padding(horizontal = 8.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onBackClick) {
+                IconButton(onClick = intentarSalir) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
                 }
                 Image(
@@ -89,7 +106,16 @@ fun ChatScreen(
                         color = VerdeLumi
                     )
                 }
-                IconButton(onClick = { }) { Icon(Icons.Outlined.Info, contentDescription = "Información") }
+                if (viewModel.conversacionActiva) {
+                    TextButton(
+                        onClick = { dialogoFinalizar = false },
+                        enabled = !viewModel.estaCargando
+                    ) {
+                        Text("Finalizar", color = RojoSuave, fontWeight = FontWeight.SemiBold)
+                    }
+                } else {
+                    IconButton(onClick = { }) { Icon(Icons.Outlined.Info, contentDescription = "Información") }
+                }
                 Box {
                     var menuAbierto by remember { mutableStateOf(false) }
                     IconButton(onClick = { menuAbierto = true }) {
@@ -113,6 +139,7 @@ fun ChatScreen(
             // Antes de iniciar: pantalla de bienvenida con el botón para iniciar la conversación con la IA
             PanelInicioConversacion(
                 onIniciar = { viewModel.iniciarConversacion() },
+                resumenAnterior = viewModel.ultimaSesionFinalizada,
                 modifier = Modifier.weight(1f)
             )
             return@Column
@@ -196,6 +223,29 @@ fun ChatScreen(
             }
         }
     }
+
+    dialogoFinalizar?.let { salirDespues ->
+        AlertDialog(
+            onDismissRequest = { dialogoFinalizar = null },
+            title = { Text("¿Finalizar conversación?") },
+            text = {
+                Text(
+                    if (salirDespues) "Si sales, la conversación se finalizará y quedará guardada en tu historial de acompañamiento."
+                    else "La conversación quedará guardada en tu historial de acompañamiento."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    dialogoFinalizar = null
+                    viewModel.finalizarConversacion()
+                    if (salirDespues) onBackClick()
+                }) { Text(if (salirDespues) "Finalizar y salir" else "Finalizar", color = VerdeLumi) }
+            },
+            dismissButton = {
+                TextButton(onClick = { dialogoFinalizar = null }) { Text("Seguir conversando") }
+            }
+        )
+    }
 }
 
 @Composable
@@ -226,6 +276,7 @@ fun BurbujaMensaje(mensaje: MensajeChat) {
 @Composable
 private fun PanelInicioConversacion(
     onIniciar: () -> Unit,
+    resumenAnterior: SesionConversacion? = null,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -269,8 +320,16 @@ private fun PanelInicioConversacion(
             texto = "Lumi no reemplaza a un profesional. Si lo necesitas, puedes pedir acompañamiento psicológico."
         )
 
+        if (resumenAnterior != null) {
+            Spacer(modifier = Modifier.height(10.dp))
+            TarjetaResumenConversacion(resumenAnterior)
+        }
+
         Spacer(modifier = Modifier.height(32.dp))
-        BotonPrincipal(texto = "Iniciar conversación", onClick = onIniciar)
+        BotonPrincipal(
+            texto = if (resumenAnterior != null) "Iniciar nueva conversación" else "Iniciar conversación",
+            onClick = onIniciar
+        )
     }
 }
 
@@ -287,5 +346,30 @@ private fun FilaInfoInicio(icono: ImageVector, texto: String) {
         Icon(icono, contentDescription = null, tint = VerdeLumi, modifier = Modifier.size(20.dp))
         Spacer(modifier = Modifier.width(10.dp))
         Text(texto, fontSize = 13.sp, color = TextoOscuro, lineHeight = 18.sp)
+    }
+}
+
+@Composable
+private fun TarjetaResumenConversacion(sesion: SesionConversacion) {
+    val minutos = (((sesion.fechaFin ?: sesion.fechaInicio) - sesion.fechaInicio) / 60_000L).coerceAtLeast(1L)
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = Color.White,
+        shadowElevation = 1.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Text(
+                "Conversación finalizada y guardada",
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 14.sp,
+                color = TextoOscuro
+            )
+            Text(
+                "${sesion.cantidadMensajesUsuario} mensajes tuyos · $minutos min",
+                fontSize = 12.sp,
+                color = TextoGris
+            )
+        }
     }
 }

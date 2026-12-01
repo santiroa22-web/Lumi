@@ -4,9 +4,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.udistrital.lumi.model.AcompanamientoRepository
 import com.udistrital.lumi.model.MensajeChat
+import com.udistrital.lumi.model.SesionConversacion
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -20,7 +23,9 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 
-class ChatViewModel : ViewModel() {
+class ChatViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val repositorio = AcompanamientoRepository(application)
 
     val mensajes = mutableStateListOf<MensajeChat>()
 
@@ -38,6 +43,13 @@ class ChatViewModel : ViewModel() {
         private set
 
     private var fechaInicioSesion: Long = 0L
+
+    // Última conversación finalizada en esta pantalla (para mostrar el resumen)
+    var ultimaSesionFinalizada by mutableStateOf<SesionConversacion?>(null)
+        private set
+
+    val tieneMensajesDelUsuario: Boolean
+        get() = mensajes.any { !it.esDeLumi }
 
     private val apiKey = "AQ.Ab8RN6JfG9x45SMl0mA8mNug40moDoUag35on-GW3MgThWesGg"
     private val primaryModel = "gemini-3.8-flash"
@@ -69,7 +81,44 @@ class ChatViewModel : ViewModel() {
                 hora = obtenerHoraActual()
             )
         )
+        ultimaSesionFinalizada = null
         conversacionActiva = true
+    }
+
+    /**
+     * Finaliza la conversación actual: Lumi se despide, la sesión se guarda en el
+     * historial de acompañamiento (si el usuario escribió algo) y el chat se cierra.
+     */
+    fun finalizarConversacion() {
+        val id = sesionActualId
+        if (!conversacionActiva || id == null) return
+
+        mensajes.add(
+            MensajeChat(
+                texto = "Gracias por conversar conmigo. Aquí estaré cuando me necesites. 💚",
+                esDeLumi = true,
+                hora = obtenerHoraActual()
+            )
+        )
+
+        val sesion = SesionConversacion(
+            id = id,
+            fechaInicio = fechaInicioSesion,
+            fechaFin = System.currentTimeMillis(),
+            mensajes = mensajes.filterNot { it.texto.startsWith(MENSAJE_ERROR_SERVIDOR) }
+        )
+        if (sesion.cantidadMensajesUsuario > 0) {
+            repositorio.guardarSesion(sesion)
+            ultimaSesionFinalizada = sesion
+        } else {
+            ultimaSesionFinalizada = null
+        }
+
+        conversacionActiva = false
+        estaCargando = false
+        sesionActualId = null
+        textoNuevo = ""
+        mensajes.clear()
     }
 
     fun onTextoChange(nuevoTexto: String) {
@@ -91,10 +140,13 @@ class ChatViewModel : ViewModel() {
         )
 
         estaCargando = true
+        val sesionDelMensaje = sesionActualId
 
         viewModelScope.launch {
             try {
                 val respuestaIA = consultarGeminiConRespaldo()
+                // Si la conversación se finalizó mientras se esperaba la respuesta, se descarta
+                if (sesionActualId != sesionDelMensaje) return@launch
                 mensajes.add(
                     MensajeChat(
                         texto = respuestaIA,
@@ -104,15 +156,16 @@ class ChatViewModel : ViewModel() {
                 )
             } catch (e: Exception) {
                 e.printStackTrace()
+                if (sesionActualId != sesionDelMensaje) return@launch
                 mensajes.add(
                     MensajeChat(
-                        texto = "En este momento tengo mucha demanda en el servidor, dame unos segunditos e inténtalo de nuevo. Aquí sigo contigo.",
+                        texto = "$MENSAJE_ERROR_SERVIDOR, dame unos segunditos e inténtalo de nuevo. Aquí sigo contigo.",
                         esDeLumi = true,
                         hora = obtenerHoraActual()
                     )
                 )
             } finally {
-                estaCargando = false
+                if (sesionActualId == sesionDelMensaje) estaCargando = false
             }
         }
     }
@@ -155,7 +208,7 @@ class ChatViewModel : ViewModel() {
     private fun construirPayload(): String {
         val contentsArray = JSONArray()
         for (msg in mensajes.drop(1)) {
-            if (msg.texto.startsWith("En este momento tengo mucha demanda")) continue
+            if (msg.texto.startsWith(MENSAJE_ERROR_SERVIDOR)) continue
             val role = if (msg.esDeLumi) "model" else "user"
             val partObj = JSONObject().put("text", msg.texto)
             val contentObj = JSONObject()
@@ -263,5 +316,9 @@ class ChatViewModel : ViewModel() {
     private fun obtenerHoraActual(): String {
         val sdf = SimpleDateFormat("hh:mm a", Locale.getDefault())
         return sdf.format(Date())
+    }
+
+    private companion object {
+        const val MENSAJE_ERROR_SERVIDOR = "En este momento tengo mucha demanda en el servidor"
     }
 }

@@ -19,6 +19,63 @@ class AcompanamientoRepository(context: Context) {
         Context.MODE_PRIVATE
     )
 
+    // ---------- Conversaciones con Lumi ----------
+
+    fun obtenerSesiones(): List<SesionConversacion> {
+        val raw = prefs().getString(CLAVE_SESIONES, null) ?: return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).map { sesionDesdeJson(arr.getJSONObject(it)) }
+                .sortedByDescending { it.fechaInicio }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun obtenerSesion(id: String): SesionConversacion? = obtenerSesiones().firstOrNull { it.id == id }
+
+    fun guardarSesion(sesion: SesionConversacion) {
+        val lista = obtenerSesiones().filterNot { it.id == sesion.id } + sesion
+        val arr = JSONArray()
+        lista.forEach { arr.put(sesionAJson(it)) }
+        prefs().edit().putString(CLAVE_SESIONES, arr.toString()).apply()
+    }
+
+    private fun sesionAJson(s: SesionConversacion): JSONObject {
+        val mensajes = JSONArray()
+        s.mensajes.forEach { m ->
+            mensajes.put(
+                JSONObject()
+                    .put("texto", m.texto)
+                    .put("esDeLumi", m.esDeLumi)
+                    .put("hora", m.hora)
+            )
+        }
+        return JSONObject()
+            .put("id", s.id)
+            .put("fechaInicio", s.fechaInicio)
+            .put("fechaFin", s.fechaFin ?: 0L)
+            .put("mensajes", mensajes)
+    }
+
+    private fun sesionDesdeJson(o: JSONObject): SesionConversacion {
+        val arr = o.optJSONArray("mensajes") ?: JSONArray()
+        val mensajes = (0 until arr.length()).map {
+            val m = arr.getJSONObject(it)
+            MensajeChat(
+                texto = m.optString("texto"),
+                esDeLumi = m.optBoolean("esDeLumi"),
+                hora = m.optString("hora")
+            )
+        }
+        return SesionConversacion(
+            id = o.getString("id"),
+            fechaInicio = o.getLong("fechaInicio"),
+            fechaFin = o.optLong("fechaFin", 0L).takeIf { it > 0L },
+            mensajes = mensajes
+        )
+    }
+
     // ---------- Solicitudes de acompañamiento ----------
 
     fun obtenerSolicitudes(): List<SolicitudAcompanamiento> {
@@ -85,6 +142,7 @@ class AcompanamientoRepository(context: Context) {
     }
 
     companion object {
+        private const val CLAVE_SESIONES = "sesiones_chat"
         private const val CLAVE_SOLICITUDES = "solicitudes"
         private const val CLAVE_AUT_AUTORIZADO = "autorizacion_historial"
         private const val CLAVE_AUT_CONVERSACIONES = "autorizacion_conversaciones"
