@@ -18,6 +18,7 @@ import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.UUID
 
 class ChatViewModel : ViewModel() {
 
@@ -28,6 +29,15 @@ class ChatViewModel : ViewModel() {
 
     var estaCargando by mutableStateOf(false)
         private set
+
+    // La conversación con la IA no arranca sola: el usuario la inicia explícitamente.
+    var conversacionActiva by mutableStateOf(false)
+        private set
+
+    var sesionActualId: String? = null
+        private set
+
+    private var fechaInicioSesion: Long = 0L
 
     private val apiKey = "AQ.Ab8RN6JfG9x45SMl0mA8mNug40moDoUag35on-GW3MgThWesGg"
     private val primaryModel = "gemini-3.8-flash"
@@ -41,7 +51,17 @@ class ChatViewModel : ViewModel() {
         4. Nunca des diagnósticos clínicos formales ni recetes medicamentos, pero mantén siempre un tono cercano, cálido, breve y comprensivo.
     """.trimIndent()
 
-    init {
+    /**
+     * Inicia una nueva conversación con la IA: crea la sesión, limpia el chat
+     * y Lumi envía el saludo de bienvenida.
+     */
+    fun iniciarConversacion() {
+        if (conversacionActiva) return
+
+        sesionActualId = UUID.randomUUID().toString()
+        fechaInicioSesion = System.currentTimeMillis()
+        textoNuevo = ""
+        mensajes.clear()
         mensajes.add(
             MensajeChat(
                 texto = "¡Hola! Soy Lumi, tu espacio seguro. ¿Cómo te sientes el día de hoy?",
@@ -49,6 +69,7 @@ class ChatViewModel : ViewModel() {
                 hora = obtenerHoraActual()
             )
         )
+        conversacionActiva = true
     }
 
     fun onTextoChange(nuevoTexto: String) {
@@ -56,7 +77,7 @@ class ChatViewModel : ViewModel() {
     }
 
     fun enviarMensaje() {
-        if (textoNuevo.isBlank() || estaCargando) return
+        if (!conversacionActiva || textoNuevo.isBlank() || estaCargando) return
 
         val mensajeUsuario = textoNuevo.trim()
         textoNuevo = ""

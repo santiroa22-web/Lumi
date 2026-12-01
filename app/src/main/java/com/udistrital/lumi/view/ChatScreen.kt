@@ -13,7 +13,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.EmojiEmotions
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -21,12 +23,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.udistrital.lumi.R
 import com.udistrital.lumi.model.MensajeChat
+import com.udistrital.lumi.model.components.BotonPrincipal
+import com.udistrital.lumi.model.theme.VerdeClaro
 import com.udistrital.lumi.model.theme.GrisFondo
 import com.udistrital.lumi.model.theme.TextoGris
 import com.udistrital.lumi.model.theme.TextoOscuro
@@ -75,11 +81,24 @@ fun ChatScreen(
                 Spacer(modifier = Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text("Lumi", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = TextoOscuro)
-                    Text("espacio seguro", fontSize = 12.sp, color = VerdeLumi)
+                    Text(
+                        if (viewModel.conversacionActiva) "en conversación" else "espacio seguro",
+                        fontSize = 12.sp,
+                        color = VerdeLumi
+                    )
                 }
                 IconButton(onClick = { }) { Icon(Icons.Outlined.Info, contentDescription = "Información") }
                 IconButton(onClick = { }) { Icon(Icons.Default.MoreVert, contentDescription = "Más opciones") }
             }
+        }
+
+        if (!viewModel.conversacionActiva) {
+            // Antes de iniciar: pantalla de bienvenida con el botón para iniciar la conversación con la IA
+            PanelInicioConversacion(
+                onIniciar = { viewModel.iniciarConversacion() },
+                modifier = Modifier.weight(1f)
+            )
+            return@Column
         }
 
         // Historial de chat
@@ -185,5 +204,71 @@ fun BurbujaMensaje(mensaje: MensajeChat) {
                 Text(mensaje.hora, fontSize = 10.sp, color = TextoGris)
             }
         }
+    }
+}
+@Composable
+private fun PanelInicioConversacion(
+    onIniciar: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Image(
+            painter = painterResource(id = R.drawable.lumi),
+            contentDescription = null,
+            modifier = Modifier
+                .size(120.dp)
+                .clip(CircleShape)
+        )
+        Spacer(modifier = Modifier.height(20.dp))
+        Text(
+            "Habla con Lumi",
+            fontSize = 22.sp,
+            fontWeight = FontWeight.Bold,
+            color = TextoOscuro
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            "Un espacio para contar cómo te sientes. Lumi te escucha y te acompaña con apoyo emocional.",
+            fontSize = 14.sp,
+            color = TextoGris,
+            textAlign = TextAlign.Center,
+            lineHeight = 20.sp
+        )
+        Spacer(modifier = Modifier.height(24.dp))
+
+        FilaInfoInicio(
+            icono = Icons.Outlined.ChatBubbleOutline,
+            texto = "Puedes finalizar la conversación cuando quieras."
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        FilaInfoInicio(
+            icono = Icons.Outlined.Lock,
+            texto = "Lumi no reemplaza a un profesional. Si lo necesitas, puedes pedir acompañamiento psicológico."
+        )
+
+        Spacer(modifier = Modifier.height(32.dp))
+        BotonPrincipal(texto = "Iniciar conversación", onClick = onIniciar)
+    }
+}
+
+@Composable
+private fun FilaInfoInicio(icono: ImageVector, texto: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(VerdeClaro)
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icono, contentDescription = null, tint = VerdeLumi, modifier = Modifier.size(20.dp))
+        Spacer(modifier = Modifier.width(10.dp))
+        Text(texto, fontSize = 13.sp, color = TextoOscuro, lineHeight = 18.sp)
     }
 }
