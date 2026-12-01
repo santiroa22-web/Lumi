@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">Lumi</string>
+
+    <!-- Notifications -->
+    <string name="notif_canal_nombre">Lumi alerts</string>
+    <string name="notif_canal_descripcion">Confirmations for requests, privacy, conversations and streak</string>
+    <string name="notif_solicitud_titulo">Support request sent</string>
+    <string name="notif_solicitud_texto">We received your request. A psychologist will contact you by %1$s.</string>
+    <string name="notif_autorizacion_titulo">Your history privacy</string>
+    <string name="notif_autorizacion_otorgada">You allowed the psychologist to view your history. You can revoke it at any time.</string>
+    <string name="notif_autorizacion_revocada">You revoked access to your history. It is now private.</string>
+    <string name="notif_conversacion_titulo">Conversation saved</string>
+    <string name="notif_conversacion_texto">Your conversation with Lumi was added to your support history.</string>
+    <string name="notif_racha_titulo">Streak completed! 🔥</string>
+    <plurals name="notif_racha_texto">
+        <item quantity="one">You have taken care of your wellbeing for %d day. Keep it up!</item>
+        <item quantity="other">You have taken care of your wellbeing for %d days. Keep it up!</item>
+    </plurals>
+</resources>

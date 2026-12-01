@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import com.google.firebase.auth.FirebaseAuth
+import com.udistrital.lumi.model.notificaciones.NotificacionesLumi
 import com.udistrital.lumi.model.DatosDePrueba
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -296,6 +297,7 @@ class HomeViewModel : ViewModel() {
             }
             diasCompletados[indiceHoy] = true
             guardarEnPreferencias()
+            appContext?.let { NotificacionesLumi.rachaCompletada(it, diasRacha) }
         }
     }
 

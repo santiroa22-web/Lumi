@@ -1,3 +1,20 @@
 <resources>
     <string name="app_name">Lumi</string>
+
+    <!-- Notificaciones -->
+    <string name="notif_canal_nombre">Avisos de Lumi</string>
+    <string name="notif_canal_descripcion">Confirmaciones de solicitudes, privacidad, conversaciones y racha</string>
+    <string name="notif_solicitud_titulo">Solicitud de acompañamiento enviada</string>
+    <string name="notif_solicitud_texto">Recibimos tu solicitud. Un psicólogo te contactará por %1$s.</string>
+    <string name="notif_autorizacion_titulo">Privacidad de tu historial</string>
+    <string name="notif_autorizacion_otorgada">Autorizaste que el psicólogo consulte tu historial. Puedes revocarlo cuando quieras.</string>
+    <string name="notif_autorizacion_revocada">Revocaste el acceso a tu historial. Ahora es privado.</string>
+    <string name="notif_conversacion_titulo">Conversación guardada</string>
+    <string name="notif_conversacion_texto">Tu conversación con Lumi quedó en tu historial de acompañamiento.</string>
+    <string name="notif_racha_titulo">¡Racha completada! 🔥</string>
+    <plurals name="notif_racha_texto">
+        <item quantity="one">Llevas %d día cuidando tu bienestar. ¡Sigue así!</item>
+        <item quantity="many">Llevas %d días cuidando tu bienestar. ¡Sigue así!</item>
+        <item quantity="other">Llevas %d días cuidando tu bienestar. ¡Sigue así!</item>
+    </plurals>
 </resources>

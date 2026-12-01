@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import com.udistrital.lumi.model.AcompanamientoRepository
 import com.udistrital.lumi.model.MensajeChat
 import com.udistrital.lumi.model.SesionConversacion
+import com.udistrital.lumi.model.notificaciones.NotificacionesLumi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -110,6 +111,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         if (sesion.cantidadMensajesUsuario > 0) {
             repositorio.guardarSesion(sesion)
             ultimaSesionFinalizada = sesion
+            NotificacionesLumi.conversacionGuardada(getApplication())
         } else {
             ultimaSesionFinalizada = null
         }
