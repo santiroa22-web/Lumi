@@ -1,6 +1,8 @@
 package com.udistrital.lumi.view
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -8,6 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Lock
@@ -18,6 +21,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -31,7 +35,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.udistrital.lumi.model.AutorizacionHistorial
+import com.udistrital.lumi.model.EstadoSolicitud
 import com.udistrital.lumi.model.OpcionesAcompanamiento
+import com.udistrital.lumi.model.SesionConversacion
+import com.udistrital.lumi.model.SolicitudAcompanamiento
 import com.udistrital.lumi.model.components.BotonPrincipal
 import com.udistrital.lumi.model.components.EncabezadoVolver
 import com.udistrital.lumi.model.components.FondoPastelLumi
@@ -436,6 +443,271 @@ private fun FilaInterruptor(
                 onCheckedChange = onCambio,
                 colors = SwitchDefaults.colors(checkedTrackColor = VerdeLumi)
             )
+        }
+    }
+}
+
+// =====================================================================
+// CONSULTAR HISTORIAL DE ACOMPAÑAMIENTO
+// =====================================================================
+
+@Composable
+fun HistorialAcompanamientoScreen(
+    viewModel: AcompanamientoViewModel,
+    onBack: () -> Unit,
+    onVerConversacion: (String) -> Unit,
+    onIniciarConversacion: () -> Unit,
+    onSolicitarAcompanamiento: () -> Unit,
+    onGestionarAutorizacion: () -> Unit
+) {
+    LaunchedEffect(Unit) { viewModel.cargarHistorial() }
+
+    var pestana by remember { mutableIntStateOf(0) }
+
+    FondoPastelLumi {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Column(modifier = Modifier.padding(horizontal = 24.dp)) {
+                EncabezadoVolver(onVolver = onBack)
+                Text(
+                    "Historial de acompañamiento",
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextoOscuro
+                )
+                Text(
+                    "Tus conversaciones con Lumi y tus solicitudes de acompañamiento psicológico.",
+                    fontSize = 14.sp,
+                    color = TextoGris,
+                    modifier = Modifier.padding(top = 4.dp, bottom = 14.dp)
+                )
+                TarjetaEstadoAutorizacion(
+                    autorizacion = viewModel.autorizacion,
+                    onGestionar = onGestionarAutorizacion
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+
+            TabRow(
+                selectedTabIndex = pestana,
+                containerColor = Color.Transparent,
+                contentColor = VerdeLumi
+            ) {
+                Tab(
+                    selected = pestana == 0,
+                    onClick = { pestana = 0 },
+                    text = { Text("Conversaciones (${viewModel.sesiones.size})") }
+                )
+                Tab(
+                    selected = pestana == 1,
+                    onClick = { pestana = 1 },
+                    text = { Text("Solicitudes (${viewModel.solicitudes.size})") }
+                )
+            }
+
+            LazyColumn(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (pestana == 0) {
+                    if (viewModel.sesiones.isEmpty()) {
+                        item {
+                            EstadoVacio(
+                                texto = "Aún no tienes conversaciones finalizadas con Lumi.",
+                                accion = "Iniciar conversación",
+                                onAccion = onIniciarConversacion
+                            )
+                        }
+                    } else {
+                        items(viewModel.sesiones, key = { it.id }) { sesion ->
+                            TarjetaSesion(sesion = sesion, onClick = { onVerConversacion(sesion.id) })
+                        }
+                    }
+                } else {
+                    if (viewModel.solicitudes.isEmpty()) {
+                        item {
+                            EstadoVacio(
+                                texto = "No has solicitado acompañamiento psicológico.",
+                                accion = "Solicitar acompañamiento",
+                                onAccion = onSolicitarAcompanamiento
+                            )
+                        }
+                    } else {
+                        items(viewModel.solicitudes, key = { it.id }) { solicitud ->
+                            TarjetaSolicitud(solicitud)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TarjetaSesion(sesion: SesionConversacion, onClick: () -> Unit) {
+    val minutos = (((sesion.fechaFin ?: sesion.fechaInicio) - sesion.fechaInicio) / 60_000L).coerceAtLeast(1L)
+    val vistaPrevia = sesion.mensajes.firstOrNull { !it.esDeLumi }?.texto.orEmpty()
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(18.dp),
+        color = Color.White.copy(alpha = 0.92f),
+        shadowElevation = 2.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(VerdeClaro),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null, tint = VerdeLumi)
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    formatearFechaHora(sesion.fechaInicio),
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp,
+                    color = TextoOscuro
+                )
+                Text(
+                    "${sesion.cantidadMensajesUsuario} mensajes tuyos · $minutos min",
+                    fontSize = 12.sp,
+                    color = TextoGris
+                )
+                if (vistaPrevia.isNotBlank()) {
+                    Text(
+                        "“$vistaPrevia”",
+                        fontSize = 12.sp,
+                        color = TextoGris,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TarjetaSolicitud(solicitud: SolicitudAcompanamiento) {
+    val (fondoEstado, textoEstado) = when (solicitud.estado) {
+        EstadoSolicitud.PENDIENTE -> NaranjaAviso to TextoAviso
+        EstadoSolicitud.ASIGNADA -> VerdeClaro to VerdeLumi
+        EstadoSolicitud.CANCELADA -> Color(0xFFEDEDED) to TextoGris
+    }
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = Color.White.copy(alpha = 0.92f),
+        shadowElevation = 2.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    solicitud.motivo,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp,
+                    color = TextoOscuro,
+                    modifier = Modifier.weight(1f)
+                )
+                Surface(shape = RoundedCornerShape(50), color = fondoEstado) {
+                    Text(
+                        solicitud.estado.etiqueta,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = textoEstado,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+            }
+            Text(formatearFechaHora(solicitud.fechaCreacion), fontSize = 12.sp, color = TextoGris)
+            Text(
+                "${solicitud.modalidad} · ${solicitud.franjaHoraria}",
+                fontSize = 12.sp,
+                color = TextoGris
+            )
+            if (solicitud.descripcion.isNotBlank()) {
+                Text(
+                    solicitud.descripcion,
+                    fontSize = 13.sp,
+                    color = TextoOscuro,
+                    lineHeight = 18.sp,
+                    modifier = Modifier.padding(top = 6.dp)
+                )
+            }
+            Text(
+                if (solicitud.autorizaHistorial) "Historial compartido con el psicólogo"
+                else "Historial no compartido",
+                fontSize = 11.sp,
+                color = if (solicitud.autorizaHistorial) VerdeLumi else TextoGris,
+                modifier = Modifier.padding(top = 6.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun EstadoVacio(texto: String, accion: String, onAccion: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(texto, fontSize = 14.sp, color = TextoGris, textAlign = TextAlign.Center)
+        Spacer(modifier = Modifier.height(16.dp))
+        BotonPrincipal(texto = accion, onClick = onAccion, mostrarFlecha = false)
+    }
+}
+
+@Composable
+fun DetalleConversacionScreen(
+    viewModel: AcompanamientoViewModel,
+    sesionId: String,
+    onBack: () -> Unit
+) {
+    val sesion = remember(sesionId) { viewModel.obtenerSesion(sesionId) }
+
+    FondoPastelLumi {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Column(modifier = Modifier.padding(horizontal = 24.dp)) {
+                EncabezadoVolver(onVolver = onBack)
+                Text("Conversación con Lumi", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = TextoOscuro)
+                if (sesion != null) {
+                    Text(
+                        "${formatearFechaHora(sesion.fechaInicio)} – " +
+                            (sesion.fechaFin?.let { formatearFechaHora(it) } ?: "en curso"),
+                        fontSize = 12.sp,
+                        color = TextoGris,
+                        modifier = Modifier.padding(top = 2.dp, bottom = 8.dp)
+                    )
+                }
+            }
+
+            if (sesion == null) {
+                Text(
+                    "No encontramos esta conversación.",
+                    color = TextoGris,
+                    modifier = Modifier.padding(24.dp)
+                )
+                return@Column
+            }
+
+            LazyColumn(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(sesion.mensajes) { mensaje -> BurbujaMensaje(mensaje) }
+            }
         }
     }
 }

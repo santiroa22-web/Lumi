@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import com.udistrital.lumi.model.AcompanamientoRepository
 import com.udistrital.lumi.model.AutorizacionHistorial
+import com.udistrital.lumi.model.SesionConversacion
 import com.udistrital.lumi.model.SolicitudAcompanamiento
 import java.util.UUID
 
@@ -115,6 +116,22 @@ class AcompanamientoViewModel(application: Application) : AndroidViewModel(appli
         repositorio.guardarSolicitud(solicitud)
         solicitudEnviada = solicitud
     }
+
+    // ---------- Historial de acompañamiento ----------
+    var sesiones by mutableStateOf<List<SesionConversacion>>(emptyList())
+        private set
+    var solicitudes by mutableStateOf<List<SolicitudAcompanamiento>>(emptyList())
+        private set
+
+    /** Recarga conversaciones finalizadas, solicitudes y el estado del permiso. */
+    fun cargarHistorial() {
+        sesiones = repositorio.obtenerSesiones()
+        solicitudes = repositorio.obtenerSolicitudes()
+        cargarAutorizacion()
+    }
+
+    fun obtenerSesion(id: String): SesionConversacion? =
+        sesiones.firstOrNull { it.id == id } ?: repositorio.obtenerSesion(id)
 
     // Va al final para que todas las propiedades de estado ya estén inicializadas
     init {

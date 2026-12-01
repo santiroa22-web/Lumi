@@ -15,6 +15,7 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.EmojiEmotions
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Psychology
@@ -48,6 +49,7 @@ import com.udistrital.lumi.viewmodel.ChatViewModel
 fun ChatScreen(
     onBackClick: () -> Unit = {},
     onSolicitarAcompanamiento: () -> Unit = {},
+    onVerHistorial: () -> Unit = {},
     viewModel: ChatViewModel = viewModel()
 ) {
     val estadoLista = rememberLazyListState()
@@ -130,6 +132,14 @@ fun ChatScreen(
                                 onSolicitarAcompanamiento()
                             }
                         )
+                        DropdownMenuItem(
+                            text = { Text("Ver historial de acompañamiento") },
+                            leadingIcon = { Icon(Icons.Outlined.History, contentDescription = null) },
+                            onClick = {
+                                menuAbierto = false
+                                onVerHistorial()
+                            }
+                        )
                     }
                 }
             }
@@ -140,6 +150,7 @@ fun ChatScreen(
             PanelInicioConversacion(
                 onIniciar = { viewModel.iniciarConversacion() },
                 resumenAnterior = viewModel.ultimaSesionFinalizada,
+                onVerHistorial = onVerHistorial,
                 modifier = Modifier.weight(1f)
             )
             return@Column
@@ -277,6 +288,7 @@ fun BurbujaMensaje(mensaje: MensajeChat) {
 private fun PanelInicioConversacion(
     onIniciar: () -> Unit,
     resumenAnterior: SesionConversacion? = null,
+    onVerHistorial: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -330,6 +342,10 @@ private fun PanelInicioConversacion(
             texto = if (resumenAnterior != null) "Iniciar nueva conversación" else "Iniciar conversación",
             onClick = onIniciar
         )
+        Spacer(modifier = Modifier.height(4.dp))
+        TextButton(onClick = onVerHistorial) {
+            Text("Ver historial de acompañamiento", color = VerdeLumi)
+        }
     }
 }
 

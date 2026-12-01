@@ -53,6 +53,7 @@ fun PerfilScreen(
     onIrAEliminarCuenta: () -> Unit,
     onIrASolicitarAcompanamiento: () -> Unit = {},
     onIrAAutorizarHistorial: () -> Unit = {},
+    onIrAHistorialAcompanamiento: () -> Unit = {},
     onCerrarSesion: () -> Unit
 ) {
     FondoPastelLumi {
@@ -145,6 +146,16 @@ fun PerfilScreen(
                 fondoIcono = VerdeClaro,
                 tintIcono = VerdeLumi,
                 onClick = onIrASolicitarAcompanamiento
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            TarjetaOpcionPerfil(
+                titulo = "Historial de acompañamiento",
+                icono = Icons.Outlined.History,
+                fondoIcono = VerdeClaro,
+                tintIcono = VerdeLumi,
+                onClick = onIrAHistorialAcompanamiento
             )
 
             Spacer(modifier = Modifier.height(14.dp))

@@ -21,6 +21,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -33,7 +35,9 @@ import com.udistrital.lumi.view.CalendarioScreen
 import com.udistrital.lumi.view.CambiarCorreoScreen
 import com.udistrital.lumi.view.ChatScreen
 import com.udistrital.lumi.view.CheckInAnimoScreen
+import com.udistrital.lumi.view.DetalleConversacionScreen
 import com.udistrital.lumi.view.DiarioScreen
+import com.udistrital.lumi.view.HistorialAcompanamientoScreen
 import com.udistrital.lumi.view.EliminarCuentaScreen
 import com.udistrital.lumi.view.HomeScreen
 import com.udistrital.lumi.view.LoginScreen
@@ -79,6 +83,10 @@ object Rutas {
     const val ELIMINAR_CUENTA = "eliminar_cuenta"
     const val SOLICITAR_ACOMPANAMIENTO = "solicitar_acompanamiento"
     const val AUTORIZAR_HISTORIAL = "autorizar_historial"
+    const val HISTORIAL_ACOMPANAMIENTO = "historial_acompanamiento"
+    const val DETALLE_CONVERSACION = "detalle_conversacion/{sesionId}"
+
+    fun detalleConversacion(sesionId: String) = "detalle_conversacion/$sesionId"
 }
 
 data class ItemBarra(val ruta: String, val titulo: String, val icono: ImageVector)
@@ -240,7 +248,8 @@ fun LumiApp() {
             composable(Rutas.CHAT) {
                 ChatScreen(
                     onBackClick = { navController.popBackStack() },
-                    onSolicitarAcompanamiento = { irASolicitarAcompanamiento(navController, acompanamientoViewModel) }
+                    onSolicitarAcompanamiento = { irASolicitarAcompanamiento(navController, acompanamientoViewModel) },
+                    onVerHistorial = { navController.navigate(Rutas.HISTORIAL_ACOMPANAMIENTO) }
                 )
             }
             composable(Rutas.RESPIRACION) {
@@ -306,6 +315,7 @@ fun LumiApp() {
                     onIrAEliminarCuenta = { navController.navigate(Rutas.ELIMINAR_CUENTA) },
                     onIrASolicitarAcompanamiento = { irASolicitarAcompanamiento(navController, acompanamientoViewModel) },
                     onIrAAutorizarHistorial = { navController.navigate(Rutas.AUTORIZAR_HISTORIAL) },
+                    onIrAHistorialAcompanamiento = { navController.navigate(Rutas.HISTORIAL_ACOMPANAMIENTO) },
                     onCerrarSesion = {
                         loginViewModel.reiniciarNavegacion()
                         navController.navigate(Rutas.LOGIN) {
@@ -332,6 +342,30 @@ fun LumiApp() {
                     viewModel = acompanamientoViewModel,
                     onBack = { navController.popBackStack() },
                     onGestionarAutorizacion = { navController.navigate(Rutas.AUTORIZAR_HISTORIAL) }
+                )
+            }
+            composable(Rutas.HISTORIAL_ACOMPANAMIENTO) {
+                HistorialAcompanamientoScreen(
+                    viewModel = acompanamientoViewModel,
+                    onBack = { navController.popBackStack() },
+                    onVerConversacion = { id -> navController.navigate(Rutas.detalleConversacion(id)) },
+                    onIniciarConversacion = {
+                        navController.navigate(Rutas.CHAT) {
+                            popUpTo(Rutas.HISTORIAL_ACOMPANAMIENTO) { inclusive = true }
+                        }
+                    },
+                    onSolicitarAcompanamiento = { irASolicitarAcompanamiento(navController, acompanamientoViewModel) },
+                    onGestionarAutorizacion = { navController.navigate(Rutas.AUTORIZAR_HISTORIAL) }
+                )
+            }
+            composable(
+                route = Rutas.DETALLE_CONVERSACION,
+                arguments = listOf(navArgument("sesionId") { type = NavType.StringType })
+            ) { entrada ->
+                DetalleConversacionScreen(
+                    viewModel = acompanamientoViewModel,
+                    sesionId = entrada.arguments?.getString("sesionId").orEmpty(),
+                    onBack = { navController.popBackStack() }
                 )
             }
             composable(Rutas.AUTORIZAR_HISTORIAL) {
