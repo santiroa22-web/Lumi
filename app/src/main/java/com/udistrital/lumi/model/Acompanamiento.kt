@@ -16,3 +16,36 @@ data class SesionConversacion(
     val estaFinalizada: Boolean get() = fechaFin != null
     val cantidadMensajesUsuario: Int get() = mensajes.count { !it.esDeLumi }
 }
+
+/**
+ * Solicitud de acompañamiento con un psicólogo. Mientras no exista el backend,
+ * queda registrada localmente con estado PENDIENTE.
+ */
+data class SolicitudAcompanamiento(
+    val id: String,
+    val fechaCreacion: Long,
+    val motivo: String,
+    val descripcion: String,
+    val modalidad: String,
+    val franjaHoraria: String,
+    val telefonoContacto: String,
+    val estado: EstadoSolicitud = EstadoSolicitud.PENDIENTE
+)
+
+enum class EstadoSolicitud(val etiqueta: String) {
+    PENDIENTE("Pendiente"),
+    ASIGNADA("Psicólogo asignado"),
+    CANCELADA("Cancelada")
+}
+
+object OpcionesAcompanamiento {
+    val motivos = listOf(
+        "Ansiedad o estrés",
+        "Estado de ánimo bajo",
+        "Relaciones familiares o de pareja",
+        "Estudios o trabajo",
+        "Otro"
+    )
+    val modalidades = listOf("Videollamada", "Presencial", "Chat con psicólogo")
+    val franjas = listOf("Mañana", "Tarde", "Noche")
+}

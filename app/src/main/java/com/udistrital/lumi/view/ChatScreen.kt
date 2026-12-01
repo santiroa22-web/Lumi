@@ -16,6 +16,7 @@ import androidx.compose.material.icons.outlined.EmojiEmotions
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -43,6 +44,7 @@ import com.udistrital.lumi.viewmodel.ChatViewModel
 @Composable
 fun ChatScreen(
     onBackClick: () -> Unit = {},
+    onSolicitarAcompanamiento: () -> Unit = {},
     viewModel: ChatViewModel = viewModel()
 ) {
     val estadoLista = rememberLazyListState()
@@ -88,7 +90,22 @@ fun ChatScreen(
                     )
                 }
                 IconButton(onClick = { }) { Icon(Icons.Outlined.Info, contentDescription = "Información") }
-                IconButton(onClick = { }) { Icon(Icons.Default.MoreVert, contentDescription = "Más opciones") }
+                Box {
+                    var menuAbierto by remember { mutableStateOf(false) }
+                    IconButton(onClick = { menuAbierto = true }) {
+                        Icon(Icons.Default.MoreVert, contentDescription = "Más opciones")
+                    }
+                    DropdownMenu(expanded = menuAbierto, onDismissRequest = { menuAbierto = false }) {
+                        DropdownMenuItem(
+                            text = { Text("Solicitar acompañamiento psicológico") },
+                            leadingIcon = { Icon(Icons.Outlined.Psychology, contentDescription = null) },
+                            onClick = {
+                                menuAbierto = false
+                                onSolicitarAcompanamiento()
+                            }
+                        )
+                    }
+                }
             }
         }
 

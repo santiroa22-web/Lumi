@@ -45,7 +45,9 @@ import com.udistrital.lumi.view.PerfilScreen
 import com.udistrital.lumi.view.RachaScreen
 import com.udistrital.lumi.view.RegisterScreen
 import com.udistrital.lumi.view.RespiracionScreen
+import com.udistrital.lumi.view.SolicitarAcompanamientoScreen
 import com.udistrital.lumi.view.VinculosScreen
+import com.udistrital.lumi.viewmodel.AcompanamientoViewModel
 import com.udistrital.lumi.viewmodel.CheckInViewModel
 import com.udistrital.lumi.viewmodel.DiarioViewModel
 import com.udistrital.lumi.viewmodel.HomeViewModel
@@ -74,6 +76,7 @@ object Rutas {
     const val CAMBIAR_CORREO = "cambiar_correo"
     const val MIS_METAS = "mis_metas"
     const val ELIMINAR_CUENTA = "eliminar_cuenta"
+    const val SOLICITAR_ACOMPANAMIENTO = "solicitar_acompanamiento"
 }
 
 data class ItemBarra(val ruta: String, val titulo: String, val icono: ImageVector)
@@ -99,6 +102,7 @@ fun LumiApp() {
     val perfilViewModel: PerfilViewmodel = viewModel()
     val mascotaViewModel: MascotaViewModel = viewModel()
     val checkInViewModel: CheckInViewModel = viewModel()
+    val acompanamientoViewModel: AcompanamientoViewModel = viewModel()
 
     // Sincroniza la racha y fecha con el reloj real del teléfono cada vez que la app pasa a primer plano
     DisposableEffect(lifecycleOwner) {
@@ -232,7 +236,10 @@ fun LumiApp() {
                 )
             }
             composable(Rutas.CHAT) {
-                ChatScreen(onBackClick = { navController.popBackStack() })
+                ChatScreen(
+                    onBackClick = { navController.popBackStack() },
+                    onSolicitarAcompanamiento = { navController.navigate(Rutas.SOLICITAR_ACOMPANAMIENTO) }
+                )
             }
             composable(Rutas.RESPIRACION) {
                 RespiracionScreen(
@@ -295,6 +302,7 @@ fun LumiApp() {
                     onIrACambiarCorreo = { navController.navigate(Rutas.CAMBIAR_CORREO) },
                     onIrAMisMetas = { navController.navigate(Rutas.MIS_METAS) },
                     onIrAEliminarCuenta = { navController.navigate(Rutas.ELIMINAR_CUENTA) },
+                    onIrASolicitarAcompanamiento = { navController.navigate(Rutas.SOLICITAR_ACOMPANAMIENTO) },
                     onCerrarSesion = {
                         loginViewModel.reiniciarNavegacion()
                         navController.navigate(Rutas.LOGIN) {
@@ -312,6 +320,14 @@ fun LumiApp() {
             composable(Rutas.MIS_METAS) {
                 MisMetasScreen(
                     viewModel = perfilViewModel,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+            // --- FLUJO DE ACOMPAÑAMIENTO ---
+            composable(Rutas.SOLICITAR_ACOMPANAMIENTO) {
+                LaunchedEffect(Unit) { acompanamientoViewModel.reiniciarFormulario() }
+                SolicitarAcompanamientoScreen(
+                    viewModel = acompanamientoViewModel,
                     onBack = { navController.popBackStack() }
                 )
             }

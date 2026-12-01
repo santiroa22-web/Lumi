@@ -51,6 +51,7 @@ fun PerfilScreen(
     onIrACambiarCorreo: () -> Unit,
     onIrAMisMetas: () -> Unit,
     onIrAEliminarCuenta: () -> Unit,
+    onIrASolicitarAcompanamiento: () -> Unit = {},
     onCerrarSesion: () -> Unit
 ) {
     FondoPastelLumi {
@@ -133,6 +134,16 @@ fun PerfilScreen(
                 fondoIcono = VerdeClaro,
                 tintIcono = VerdeLumi,
                 onClick = onIrAMisMetas
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            TarjetaOpcionPerfil(
+                titulo = "Acompañamiento psicológico",
+                icono = Icons.Outlined.Psychology,
+                fondoIcono = VerdeClaro,
+                tintIcono = VerdeLumi,
+                onClick = onIrASolicitarAcompanamiento
             )
 
             Spacer(modifier = Modifier.height(14.dp))
