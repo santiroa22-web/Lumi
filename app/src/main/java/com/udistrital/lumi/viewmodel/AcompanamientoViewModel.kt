@@ -134,6 +134,35 @@ class AcompanamientoViewModel(application: Application) : AndroidViewModel(appli
     var solicitudes by mutableStateOf<List<SolicitudAcompanamiento>>(emptyList())
         private set
 
+    /** Texto ingresado por el usuario para filtrar el historial. */
+    var consultaBusqueda by mutableStateOf("")
+        private set
+
+    fun onBusquedaChange(valor: String) { consultaBusqueda = valor }
+    fun limpiarBusqueda() { consultaBusqueda = "" }
+
+    /** Conversaciones cuyo texto contiene la consulta (sin distinguir mayúsculas). */
+    val sesionesFiltradas: List<SesionConversacion>
+        get() {
+            val q = consultaBusqueda.trim()
+            if (q.isEmpty()) return sesiones
+            return sesiones.filter { sesion ->
+                sesion.mensajes.any { m -> !m.esError && m.texto.contains(q, ignoreCase = true) }
+            }
+        }
+
+    /** Solicitudes cuyo motivo, descripción o modalidad contiene la consulta. */
+    val solicitudesFiltradas: List<SolicitudAcompanamiento>
+        get() {
+            val q = consultaBusqueda.trim()
+            if (q.isEmpty()) return solicitudes
+            return solicitudes.filter { s ->
+                s.motivo.contains(q, ignoreCase = true) ||
+                    s.descripcion.contains(q, ignoreCase = true) ||
+                    s.modalidad.contains(q, ignoreCase = true)
+            }
+        }
+
     /** Recarga conversaciones finalizadas, solicitudes y el estado del permiso. */
     fun cargarHistorial() {
         sesiones = repositorio.obtenerSesiones()

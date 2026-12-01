@@ -17,8 +17,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.Phone
@@ -498,7 +500,17 @@ fun HistorialAcompanamientoScreen(
                     onGestionar = onGestionarAutorizacion
                 )
                 Spacer(modifier = Modifier.height(12.dp))
+                BuscadorHistorial(
+                    consulta = viewModel.consultaBusqueda,
+                    onCambio = viewModel::onBusquedaChange,
+                    onLimpiar = viewModel::limpiarBusqueda
+                )
+                Spacer(modifier = Modifier.height(4.dp))
             }
+
+            val sesionesVisibles = viewModel.sesionesFiltradas
+            val solicitudesVisibles = viewModel.solicitudesFiltradas
+            val hayFiltro = viewModel.consultaBusqueda.isNotBlank()
 
             TabRow(
                 selectedTabIndex = pestana,
@@ -508,12 +520,12 @@ fun HistorialAcompanamientoScreen(
                 Tab(
                     selected = pestana == 0,
                     onClick = { pestana = 0 },
-                    text = { Text(stringResource(R.string.hist_tab_conversaciones, viewModel.sesiones.size)) }
+                    text = { Text(stringResource(R.string.hist_tab_conversaciones, sesionesVisibles.size)) }
                 )
                 Tab(
                     selected = pestana == 1,
                     onClick = { pestana = 1 },
-                    text = { Text(stringResource(R.string.hist_tab_solicitudes, viewModel.solicitudes.size)) }
+                    text = { Text(stringResource(R.string.hist_tab_solicitudes, solicitudesVisibles.size)) }
                 )
             }
 
@@ -525,30 +537,34 @@ fun HistorialAcompanamientoScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 if (pestana == 0) {
-                    if (viewModel.sesiones.isEmpty()) {
-                        item {
+                    when {
+                        sesionesVisibles.isEmpty() && hayFiltro -> item {
+                            EstadoVacioSimple(stringResource(R.string.hist_sin_coincidencias))
+                        }
+                        sesionesVisibles.isEmpty() -> item {
                             EstadoVacio(
                                 texto = stringResource(R.string.hist_vacio_conversaciones),
                                 accion = stringResource(R.string.chat_iniciar),
                                 onAccion = onIniciarConversacion
                             )
                         }
-                    } else {
-                        items(viewModel.sesiones, key = { it.id }) { sesion ->
+                        else -> items(sesionesVisibles, key = { it.id }) { sesion ->
                             TarjetaSesion(sesion = sesion, onClick = { onVerConversacion(sesion.id) })
                         }
                     }
                 } else {
-                    if (viewModel.solicitudes.isEmpty()) {
-                        item {
+                    when {
+                        solicitudesVisibles.isEmpty() && hayFiltro -> item {
+                            EstadoVacioSimple(stringResource(R.string.hist_sin_coincidencias))
+                        }
+                        solicitudesVisibles.isEmpty() -> item {
                             EstadoVacio(
                                 texto = stringResource(R.string.hist_vacio_solicitudes),
                                 accion = stringResource(R.string.hist_solicitar),
                                 onAccion = onSolicitarAcompanamiento
                             )
                         }
-                    } else {
-                        items(viewModel.solicitudes, key = { it.id }) { solicitud ->
+                        else -> items(solicitudesVisibles, key = { it.id }) { solicitud ->
                             TarjetaSolicitud(solicitud)
                         }
                     }
@@ -670,6 +686,54 @@ private fun TarjetaSolicitud(solicitud: SolicitudAcompanamiento) {
                 modifier = Modifier.padding(top = 6.dp)
             )
         }
+    }
+}
+
+@Composable
+private fun BuscadorHistorial(
+    consulta: String,
+    onCambio: (String) -> Unit,
+    onLimpiar: () -> Unit
+) {
+    OutlinedTextField(
+        value = consulta,
+        onValueChange = onCambio,
+        placeholder = { Text(stringResource(R.string.hist_buscar_placeholder), fontSize = 13.sp) },
+        leadingIcon = {
+            Icon(Icons.Outlined.Search, contentDescription = null, tint = TextoGris)
+        },
+        trailingIcon = {
+            if (consulta.isNotEmpty()) {
+                IconButton(onClick = onLimpiar) {
+                    Icon(
+                        Icons.Outlined.Close,
+                        contentDescription = stringResource(R.string.hist_buscar_limpiar),
+                        tint = TextoGris
+                    )
+                }
+            }
+        },
+        singleLine = true,
+        shape = RoundedCornerShape(50),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = Color.White,
+            unfocusedContainerColor = Color.White,
+            focusedBorderColor = VerdeLumi,
+            unfocusedBorderColor = Color(0xFFE0E0E0)
+        ),
+        modifier = Modifier.fillMaxWidth()
+    )
+}
+
+@Composable
+private fun EstadoVacioSimple(texto: String) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(texto, fontSize = 14.sp, color = TextoGris, textAlign = TextAlign.Center)
     }
 }
 

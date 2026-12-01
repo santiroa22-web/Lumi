@@ -458,6 +458,9 @@
     <string name="pdf_conv_archivo">lumi_conversation_%1$s.pdf</string>
     <string name="notif_exportada_titulo">Conversation exported</string>
     <string name="notif_exportada_texto">Your conversation with Lumi was saved as a PDF in Downloads.</string>
+    <string name="hist_buscar_placeholder">Search your history…</string>
+    <string name="hist_buscar_limpiar">Clear search</string>
+    <string name="hist_sin_coincidencias">Nothing matched your search.</string>
     <string name="hist_en_curso">in progress</string>
     <string name="hist_no_encontrada">We couldn\'t find this conversation.</string>
     <string name="estado_pendiente">Pending</string>
