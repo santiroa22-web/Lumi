@@ -48,6 +48,7 @@ class AcompanamientoRepository(context: Context) {
         .put("franjaHoraria", s.franjaHoraria)
         .put("telefonoContacto", s.telefonoContacto)
         .put("estado", s.estado.name)
+        .put("autorizaHistorial", s.autorizaHistorial)
 
     private fun solicitudDesdeJson(o: JSONObject) = SolicitudAcompanamiento(
         id = o.getString("id"),
@@ -58,10 +59,36 @@ class AcompanamientoRepository(context: Context) {
         franjaHoraria = o.optString("franjaHoraria"),
         telefonoContacto = o.optString("telefonoContacto"),
         estado = runCatching { EstadoSolicitud.valueOf(o.optString("estado")) }
-            .getOrDefault(EstadoSolicitud.PENDIENTE)
+            .getOrDefault(EstadoSolicitud.PENDIENTE),
+        autorizaHistorial = o.optBoolean("autorizaHistorial", false)
     )
+
+    // ---------- Autorización de acceso al historial ----------
+
+    fun obtenerAutorizacion(): AutorizacionHistorial {
+        val p = prefs()
+        return AutorizacionHistorial(
+            autorizado = p.getBoolean(CLAVE_AUT_AUTORIZADO, false),
+            incluyeConversaciones = p.getBoolean(CLAVE_AUT_CONVERSACIONES, true),
+            incluyeCheckIns = p.getBoolean(CLAVE_AUT_CHECKINS, true),
+            fechaActualizacion = p.getLong(CLAVE_AUT_FECHA, 0L).takeIf { it > 0L }
+        )
+    }
+
+    fun guardarAutorizacion(autorizacion: AutorizacionHistorial) {
+        prefs().edit()
+            .putBoolean(CLAVE_AUT_AUTORIZADO, autorizacion.autorizado)
+            .putBoolean(CLAVE_AUT_CONVERSACIONES, autorizacion.incluyeConversaciones)
+            .putBoolean(CLAVE_AUT_CHECKINS, autorizacion.incluyeCheckIns)
+            .putLong(CLAVE_AUT_FECHA, autorizacion.fechaActualizacion ?: 0L)
+            .apply()
+    }
 
     companion object {
         private const val CLAVE_SOLICITUDES = "solicitudes"
+        private const val CLAVE_AUT_AUTORIZADO = "autorizacion_historial"
+        private const val CLAVE_AUT_CONVERSACIONES = "autorizacion_conversaciones"
+        private const val CLAVE_AUT_CHECKINS = "autorizacion_checkins"
+        private const val CLAVE_AUT_FECHA = "autorizacion_fecha"
     }
 }

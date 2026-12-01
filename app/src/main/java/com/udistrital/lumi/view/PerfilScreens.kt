@@ -52,6 +52,7 @@ fun PerfilScreen(
     onIrAMisMetas: () -> Unit,
     onIrAEliminarCuenta: () -> Unit,
     onIrASolicitarAcompanamiento: () -> Unit = {},
+    onIrAAutorizarHistorial: () -> Unit = {},
     onCerrarSesion: () -> Unit
 ) {
     FondoPastelLumi {
@@ -144,6 +145,16 @@ fun PerfilScreen(
                 fondoIcono = VerdeClaro,
                 tintIcono = VerdeLumi,
                 onClick = onIrASolicitarAcompanamiento
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            TarjetaOpcionPerfil(
+                titulo = "Privacidad del historial",
+                icono = Icons.Outlined.Lock,
+                fondoIcono = VerdeClaro,
+                tintIcono = VerdeLumi,
+                onClick = onIrAAutorizarHistorial
             )
 
             Spacer(modifier = Modifier.height(14.dp))

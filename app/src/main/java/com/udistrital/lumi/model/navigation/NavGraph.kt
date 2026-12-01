@@ -28,6 +28,7 @@ import androidx.navigation.compose.rememberNavController
 import com.udistrital.lumi.model.theme.TextoGris
 import com.udistrital.lumi.model.theme.VerdeClaro
 import com.udistrital.lumi.model.theme.VerdeLumi
+import com.udistrital.lumi.view.AutorizarHistorialScreen
 import com.udistrital.lumi.view.CalendarioScreen
 import com.udistrital.lumi.view.CambiarCorreoScreen
 import com.udistrital.lumi.view.ChatScreen
@@ -77,6 +78,7 @@ object Rutas {
     const val MIS_METAS = "mis_metas"
     const val ELIMINAR_CUENTA = "eliminar_cuenta"
     const val SOLICITAR_ACOMPANAMIENTO = "solicitar_acompanamiento"
+    const val AUTORIZAR_HISTORIAL = "autorizar_historial"
 }
 
 data class ItemBarra(val ruta: String, val titulo: String, val icono: ImageVector)
@@ -238,7 +240,7 @@ fun LumiApp() {
             composable(Rutas.CHAT) {
                 ChatScreen(
                     onBackClick = { navController.popBackStack() },
-                    onSolicitarAcompanamiento = { navController.navigate(Rutas.SOLICITAR_ACOMPANAMIENTO) }
+                    onSolicitarAcompanamiento = { irASolicitarAcompanamiento(navController, acompanamientoViewModel) }
                 )
             }
             composable(Rutas.RESPIRACION) {
@@ -302,7 +304,8 @@ fun LumiApp() {
                     onIrACambiarCorreo = { navController.navigate(Rutas.CAMBIAR_CORREO) },
                     onIrAMisMetas = { navController.navigate(Rutas.MIS_METAS) },
                     onIrAEliminarCuenta = { navController.navigate(Rutas.ELIMINAR_CUENTA) },
-                    onIrASolicitarAcompanamiento = { navController.navigate(Rutas.SOLICITAR_ACOMPANAMIENTO) },
+                    onIrASolicitarAcompanamiento = { irASolicitarAcompanamiento(navController, acompanamientoViewModel) },
+                    onIrAAutorizarHistorial = { navController.navigate(Rutas.AUTORIZAR_HISTORIAL) },
                     onCerrarSesion = {
                         loginViewModel.reiniciarNavegacion()
                         navController.navigate(Rutas.LOGIN) {
@@ -325,8 +328,14 @@ fun LumiApp() {
             }
             // --- FLUJO DE ACOMPAÑAMIENTO ---
             composable(Rutas.SOLICITAR_ACOMPANAMIENTO) {
-                LaunchedEffect(Unit) { acompanamientoViewModel.reiniciarFormulario() }
                 SolicitarAcompanamientoScreen(
+                    viewModel = acompanamientoViewModel,
+                    onBack = { navController.popBackStack() },
+                    onGestionarAutorizacion = { navController.navigate(Rutas.AUTORIZAR_HISTORIAL) }
+                )
+            }
+            composable(Rutas.AUTORIZAR_HISTORIAL) {
+                AutorizarHistorialScreen(
                     viewModel = acompanamientoViewModel,
                     onBack = { navController.popBackStack() }
                 )
@@ -345,6 +354,15 @@ fun LumiApp() {
             }
         }
     }
+}
+
+// El formulario se limpia al entrar desde fuera (y no al volver de "Autorizar historial")
+private fun irASolicitarAcompanamiento(
+    navController: NavHostController,
+    acompanamientoViewModel: AcompanamientoViewModel
+) {
+    acompanamientoViewModel.reiniciarFormulario()
+    navController.navigate(Rutas.SOLICITAR_ACOMPANAMIENTO)
 }
 
 private fun irAInicio(navController: NavHostController) {

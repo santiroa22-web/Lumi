@@ -29,7 +29,9 @@ data class SolicitudAcompanamiento(
     val modalidad: String,
     val franjaHoraria: String,
     val telefonoContacto: String,
-    val estado: EstadoSolicitud = EstadoSolicitud.PENDIENTE
+    val estado: EstadoSolicitud = EstadoSolicitud.PENDIENTE,
+    // Copia del consentimiento vigente al momento de enviar la solicitud
+    val autorizaHistorial: Boolean = false
 )
 
 enum class EstadoSolicitud(val etiqueta: String) {
@@ -49,3 +51,14 @@ object OpcionesAcompanamiento {
     val modalidades = listOf("Videollamada", "Presencial", "Chat con psicólogo")
     val franjas = listOf("Mañana", "Tarde", "Noche")
 }
+
+/**
+ * Consentimiento del usuario para que el psicólogo asignado pueda consultar
+ * su historial. Se puede otorgar y revocar en cualquier momento.
+ */
+data class AutorizacionHistorial(
+    val autorizado: Boolean = false,
+    val incluyeConversaciones: Boolean = true,
+    val incluyeCheckIns: Boolean = true,
+    val fechaActualizacion: Long? = null
+)

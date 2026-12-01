@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import com.udistrital.lumi.model.AcompanamientoRepository
+import com.udistrital.lumi.model.AutorizacionHistorial
 import com.udistrital.lumi.model.SolicitudAcompanamiento
 import java.util.UUID
 
@@ -31,6 +32,49 @@ class AcompanamientoViewModel(application: Application) : AndroidViewModel(appli
     var solicitudEnviada by mutableStateOf<SolicitudAcompanamiento?>(null)
         private set
 
+    // ---------- Autorización de acceso al historial ----------
+    var autorizacion by mutableStateOf(AutorizacionHistorial())
+        private set
+
+    // Opciones que el usuario está marcando antes de confirmar
+    var compartirConversaciones by mutableStateOf(true)
+        private set
+    var compartirCheckIns by mutableStateOf(true)
+        private set
+
+    fun cargarAutorizacion() {
+        autorizacion = repositorio.obtenerAutorizacion()
+        compartirConversaciones = autorizacion.incluyeConversaciones
+        compartirCheckIns = autorizacion.incluyeCheckIns
+    }
+
+    fun onCompartirConversacionesChange(valor: Boolean) { compartirConversaciones = valor }
+    fun onCompartirCheckInsChange(valor: Boolean) { compartirCheckIns = valor }
+
+    val puedeAutorizar: Boolean
+        get() = compartirConversaciones || compartirCheckIns
+
+    /** Otorga (o actualiza) el permiso para que el psicólogo consulte el historial. */
+    fun autorizarAcceso() {
+        if (!puedeAutorizar) return
+        autorizacion = AutorizacionHistorial(
+            autorizado = true,
+            incluyeConversaciones = compartirConversaciones,
+            incluyeCheckIns = compartirCheckIns,
+            fechaActualizacion = System.currentTimeMillis()
+        )
+        repositorio.guardarAutorizacion(autorizacion)
+    }
+
+    /** Retira el permiso. El historial deja de estar disponible para el psicólogo. */
+    fun revocarAcceso() {
+        autorizacion = autorizacion.copy(
+            autorizado = false,
+            fechaActualizacion = System.currentTimeMillis()
+        )
+        repositorio.guardarAutorizacion(autorizacion)
+    }
+
     val formularioValido: Boolean
         get() = motivo != null && modalidad != null && franjaHoraria != null
 
@@ -42,6 +86,7 @@ class AcompanamientoViewModel(application: Application) : AndroidViewModel(appli
         telefonoContacto = ""
         mensajeError = null
         solicitudEnviada = null
+        cargarAutorizacion()
     }
 
     fun onMotivoChange(valor: String) { motivo = valor; mensajeError = null }
@@ -64,9 +109,15 @@ class AcompanamientoViewModel(application: Application) : AndroidViewModel(appli
             descripcion = descripcion.trim(),
             modalidad = modalidad!!,
             franjaHoraria = franjaHoraria!!,
-            telefonoContacto = telefonoContacto.trim()
+            telefonoContacto = telefonoContacto.trim(),
+            autorizaHistorial = autorizacion.autorizado
         )
         repositorio.guardarSolicitud(solicitud)
         solicitudEnviada = solicitud
+    }
+
+    // Va al final para que todas las propiedades de estado ya estén inicializadas
+    init {
+        cargarAutorizacion()
     }
 }
