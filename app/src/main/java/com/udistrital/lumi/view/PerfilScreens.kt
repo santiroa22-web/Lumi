@@ -403,6 +403,7 @@ fun MisMetasScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
         ) {
             EncabezadoVolver(onVolver = onBack)
@@ -473,11 +474,51 @@ fun MisMetasScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Text(
+                text = stringResource(R.string.perfil_meta_diaria),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = TextoOscuro
+            )
+            Text(
+                text = stringResource(R.string.perfil_meta_diaria_sub),
+                fontSize = 12.sp,
+                color = TextoGris,
+                modifier = Modifier.padding(top = 2.dp, bottom = 8.dp)
+            )
+            OutlinedTextField(
+                value = viewModel.metaDiaria,
+                onValueChange = viewModel::onMetaDiariaChange,
+                placeholder = { Text(stringResource(R.string.perfil_meta_diaria_placeholder), fontSize = 13.sp) },
+                supportingText = {
+                    Text(
+                        stringResource(R.string.perfil_meta_diaria_contador, viewModel.metaDiaria.length),
+                        fontSize = 11.sp,
+                        color = TextoGris
+                    )
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 90.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = Color.White,
+                    unfocusedContainerColor = Color.White,
+                    focusedBorderColor = VerdeLumi,
+                    unfocusedBorderColor = Color(0xFFE0E0E0)
+                )
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
 
             BotonPrincipal(
                 texto = stringResource(R.string.perfil_guardar_metas),
-                onClick = onBack
+                onClick = {
+                    viewModel.guardarPerfilEnFirestore()
+                    onBack()
+                }
             )
 
             Spacer(modifier = Modifier.height(24.dp))

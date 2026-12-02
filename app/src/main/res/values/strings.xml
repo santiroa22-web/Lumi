@@ -466,6 +466,10 @@
     <string name="hist_compartir_titulo">Compartir conversación</string>
     <string name="hist_compartir_asunto">Conversación con Lumi</string>
     <string name="hist_compartir_cuerpo">Te comparto una conversación de mi acompañamiento en Lumi.</string>
+    <string name="perfil_meta_diaria">Tu meta diaria</string>
+    <string name="perfil_meta_diaria_sub">Un propósito corto que quieres recordarte cada día.</string>
+    <string name="perfil_meta_diaria_placeholder">Ej: hacer una pausa activa antes del almuerzo.</string>
+    <string name="perfil_meta_diaria_contador">%1$d/140</string>
     <string name="hist_en_curso">en curso</string>
     <string name="hist_no_encontrada">No encontramos esta conversación.</string>
     <string name="estado_pendiente">Pendiente</string>

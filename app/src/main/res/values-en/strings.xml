@@ -465,6 +465,10 @@
     <string name="hist_compartir_titulo">Share conversation</string>
     <string name="hist_compartir_asunto">Conversation with Lumi</string>
     <string name="hist_compartir_cuerpo">I\'m sharing a conversation from my Lumi support session.</string>
+    <string name="perfil_meta_diaria">Your daily goal</string>
+    <string name="perfil_meta_diaria_sub">A short reminder for yourself every day.</string>
+    <string name="perfil_meta_diaria_placeholder">E.g.: take a short break before lunch.</string>
+    <string name="perfil_meta_diaria_contador">%1$d/140</string>
     <string name="hist_en_curso">in progress</string>
     <string name="hist_no_encontrada">We couldn\'t find this conversation.</string>
     <string name="estado_pendiente">Pending</string>
