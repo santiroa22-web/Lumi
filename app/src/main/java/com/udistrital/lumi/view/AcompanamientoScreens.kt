@@ -21,6 +21,7 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.Phone
@@ -820,29 +821,69 @@ fun DetalleConversacionScreen(
                             }
                         }
                         if (sesion != null && sesion.mensajes.isNotEmpty()) {
-                            FilledTonalButton(
-                                onClick = {
-                                    scope.launch {
-                                        viewModel.exportarSesion(sesion, nombreUsuario)
-                                    }
-                                },
-                                colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = VerdeClaro,
-                                    contentColor = VerdeLumi
-                                ),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                            val etiquetaCompartir = stringResource(R.string.hist_compartir_pdf)
+                            val asuntoCompartir = stringResource(R.string.hist_compartir_asunto)
+                            val cuerpoCompartir = stringResource(R.string.hist_compartir_cuerpo)
+                            val tituloChooser = stringResource(R.string.hist_compartir_titulo)
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(
-                                    Icons.Outlined.FileDownload,
-                                    contentDescription = stringResource(R.string.hist_descargar_pdf),
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    stringResource(R.string.hist_descargar_pdf),
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
+                                FilledTonalIconButton(
+                                    onClick = {
+                                        scope.launch {
+                                            val uri = viewModel.exportarSesion(sesion, nombreUsuario)
+                                            if (uri != null) {
+                                                val envio = Intent(Intent.ACTION_SEND).apply {
+                                                    type = "application/pdf"
+                                                    putExtra(Intent.EXTRA_STREAM, uri)
+                                                    putExtra(Intent.EXTRA_SUBJECT, asuntoCompartir)
+                                                    putExtra(Intent.EXTRA_TEXT, cuerpoCompartir)
+                                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                                }
+                                                runCatching {
+                                                    context.startActivity(
+                                                        Intent.createChooser(envio, tituloChooser)
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    },
+                                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                        containerColor = VerdeClaro,
+                                        contentColor = VerdeLumi
+                                    )
+                                ) {
+                                    Icon(
+                                        Icons.Outlined.Share,
+                                        contentDescription = etiquetaCompartir,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                                FilledTonalButton(
+                                    onClick = {
+                                        scope.launch {
+                                            viewModel.exportarSesion(sesion, nombreUsuario)
+                                        }
+                                    },
+                                    colors = ButtonDefaults.filledTonalButtonColors(
+                                        containerColor = VerdeClaro,
+                                        contentColor = VerdeLumi
+                                    ),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Outlined.FileDownload,
+                                        contentDescription = stringResource(R.string.hist_descargar_pdf),
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        stringResource(R.string.hist_descargar_pdf),
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
                             }
                         }
                     }
