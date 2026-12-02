@@ -1,15 +1,46 @@
+# === Android Studio / IntelliJ ===
 *.iml
-.gradle
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
-.DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
+.idea/
+!.idea/runConfigurations/
+.cxx/
+.externalNativeBuild/
+
+# === Gradle ===
+.gradle/
+build/
+captures/
 local.properties
+
+# === Builds y binarios generados ===
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+
+# === Logs y temporales ===
+*.log
+hs_err_pid*
+.tmp/
+
+# === Sistema operativo ===
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# === Keystores y secretos (NUNCA subir) ===
+*.jks
+*.keystore
+key.properties
+keystore.properties
+
+# === Reportes de tests y cobertura ===
+*.lcov
+coverage/
+
+# === Archivos de Node (si se agrega algún script de build) ===
+node_modules/
+
+# === Material de trabajo local ===
+scratch/
+tmp/
